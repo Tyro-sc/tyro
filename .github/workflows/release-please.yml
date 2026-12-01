@@ -2,8 +2,7 @@ name: Release Please
 
 on:
   push:
-    branches:
-      - default
+    branches: [ default ]
 
 permissions:
   contents: write

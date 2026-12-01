@@ -4,6 +4,7 @@ on:
     branches: [ default ]
   pull_request:
     branches: [ default ]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref }}
