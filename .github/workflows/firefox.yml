@@ -1,9 +1,9 @@
 name: Firefox Tests
 on:
   push:
-    branches: [ master ]
+    branches: [ default ]
   pull_request:
-    branches: [ master ]
+    branches: [ default ]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref }}
