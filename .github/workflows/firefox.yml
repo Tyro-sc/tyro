@@ -1,9 +1,9 @@
 name: Firefox Tests
 on:
   push:
-    branches: [ default ]
+    branches: [ main ]
   pull_request:
-    branches: [ default ]
+    branches: [ main ]
   workflow_dispatch:
 
 concurrency:
