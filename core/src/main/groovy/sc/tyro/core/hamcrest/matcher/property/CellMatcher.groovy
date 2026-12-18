@@ -15,9 +15,7 @@
  */
 package sc.tyro.core.hamcrest.matcher.property
 
-import org.hamcrest.Description
 import sc.tyro.core.component.datagrid.Cell
-import sc.tyro.core.hamcrest.PropertyMatcher
 import sc.tyro.core.hamcrest.matcher.property.dummy.DummyCell
 import sc.tyro.core.support.property.CellSupport
 
@@ -27,43 +25,27 @@ import static java.lang.String.valueOf
  * @author David Avenante
  * @since 1.0.0
  */
-class CellMatcher extends PropertyMatcher<CellSupport> {
-    private List<String> values = new ArrayList<>()
-    private List<Cell> cells = new ArrayList<>()
-
+class CellMatcher extends CollectionPropertyMatcher<CellSupport, Cell> {
     CellMatcher(String... values) {
-        this.values = values
+        super(values ? values.collect { new DummyCell(it) } : [])
     }
 
     CellMatcher(Cell... cells) {
-        this.cells = cells
+        super(cells ? Arrays.asList(cells) : [])
     }
 
     @Override
-    protected boolean matchesSafely(CellSupport component) {
-        if (values) {
-            cells.clear()
-            values.each { cells.add(new DummyCell(it)) }
-        }
-        values.clear()
-        cells.each { values.add(valueOf(it.value())) }
-        component.cells().size() == cells.size() && component.cells().containsAll(cells)
+    protected List<Cell> actualElements(CellSupport component) {
+        component.cells()
     }
 
     @Override
-    void describeTo(Description description) {
-        List<String> expectedCells = new ArrayList<>()
-        cells.each { expectedCells.add(valueOf(it.value())) }
-        description.appendText('cell(s) ')
-        description.appendValueList('[', ', ', ']', expectedCells)
+    protected String elementLabel(Cell element) {
+        valueOf(element.value())
     }
 
     @Override
-    protected void describeMismatchSafely(CellSupport component, Description mismatchDescription) {
-        List<String> componentCells = new ArrayList<>()
-        component.cells().each { componentCells.add(valueOf(it.value())) }
-
-        mismatchDescription.appendText('has cell(s) ')
-        mismatchDescription.appendValueList('[', ', ', ']', componentCells)
+    protected String propertyName() {
+        'cell(s)'
     }
 }

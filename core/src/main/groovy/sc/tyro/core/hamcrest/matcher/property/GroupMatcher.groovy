@@ -15,9 +15,7 @@
  */
 package sc.tyro.core.hamcrest.matcher.property
 
-import org.hamcrest.Description
 import sc.tyro.core.component.Group
-import sc.tyro.core.hamcrest.PropertyMatcher
 import sc.tyro.core.hamcrest.matcher.property.dummy.DummyGroup
 import sc.tyro.core.support.property.GroupSupport
 
@@ -27,44 +25,27 @@ import static java.lang.String.valueOf
  * @author David Avenante
  * @since 1.0.0
  */
-class GroupMatcher extends PropertyMatcher<GroupSupport> {
-    private List<String> values = new ArrayList<>()
-    private List<Group> groups = new ArrayList<>()
-
+class GroupMatcher extends CollectionPropertyMatcher<GroupSupport, Group> {
     GroupMatcher(String... values) {
-        this.values = values
+        super(values ? values.collect { new DummyGroup(it) } : [])
     }
 
     GroupMatcher(Group... groups) {
-        this.groups = groups
+        super(groups ? Arrays.asList(groups) : [])
     }
 
     @Override
-    protected boolean matchesSafely(GroupSupport component) {
-        if (values) {
-            groups.clear()
-            values.each { groups.add(new DummyGroup(it)) }
-        }
-        values.clear()
-        groups.each { values.add(valueOf(it.value())) }
-        component.groups().size() == groups.size() && component.groups().containsAll(groups)
+    protected List<Group> actualElements(GroupSupport component) {
+        component.groups()
     }
 
     @Override
-    void describeTo(Description description) {
-        List<String> expectedGroups = new ArrayList<>()
-        groups.each { expectedGroups.add(valueOf(it.value())) }
-
-        description.appendText('group(s) ')
-        description.appendValueList('[', ', ', ']', expectedGroups)
+    protected String elementLabel(Group element) {
+        valueOf(element.value())
     }
 
     @Override
-    protected void describeMismatchSafely(GroupSupport component, Description mismatchDescription) {
-        List<String> componentGroups = new ArrayList<>()
-        component.groups().each { componentGroups.add(valueOf(it.value())) }
-
-        mismatchDescription.appendText('has group(s) ')
-        mismatchDescription.appendValueList('[', ', ', ']', componentGroups)
+    protected String propertyName() {
+        'group(s)'
     }
 }
