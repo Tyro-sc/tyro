@@ -15,6 +15,7 @@
  */
 package sc.tyro.core.hamcrest.matcher.property
 
+import org.hamcrest.StringDescription
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import sc.tyro.core.component.Item
@@ -22,6 +23,7 @@ import sc.tyro.core.support.property.ItemSupport
 
 import static org.hamcrest.MatcherAssert.assertThat
 import static org.hamcrest.Matchers.is
+import static org.junit.jupiter.api.Assertions.assertFalse
 import static org.junit.jupiter.api.Assertions.assertThrows
 import static org.mockito.Mockito.mock
 import static org.mockito.Mockito.when
@@ -58,5 +60,27 @@ class ItemMatcherTest {
 
         error = assertThrows(AssertionError, { assertThat(cmp, has(items(item_1, item_3))) })
         assertThat(error.message, is('\nExpected: has item(s) ["item_1", "item_3"]\n     but: has item(s) ["item_1", "item_2"]'))
+    }
+
+    @Test
+    @DisplayName("Should reject unsupported types and describe mismatch for supplied component")
+    void typeSafetyAndStatelessMismatch() {
+        ItemMatcher matcher = new ItemMatcher('item_1')
+        assertFalse(matcher.matches(new Object()))
+
+        ItemSupport parentA = mock(ItemSupport)
+        ItemSupport parentB = mock(ItemSupport)
+        Item itemA = mock(Item)
+        Item itemB = mock(Item)
+        when(itemA.value()).thenReturn('item_a')
+        when(itemB.value()).thenReturn('item_b')
+        when(parentA.items()).thenReturn([itemA])
+        when(parentB.items()).thenReturn([itemB])
+
+        assertFalse(matcher.matches(parentA))
+
+        StringDescription description = new StringDescription()
+        matcher.describeMismatch(parentB, description)
+        assertThat(description.toString(), is('has item(s) ["item_b"]'))
     }
 }

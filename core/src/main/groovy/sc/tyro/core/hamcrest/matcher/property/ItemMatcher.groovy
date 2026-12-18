@@ -27,11 +27,11 @@ import static java.lang.String.valueOf
  */
 class ItemMatcher extends CollectionPropertyMatcher<ItemSupport, Item> {
     ItemMatcher(String... values) {
-        super(values ? values.collect { new DummyItem(it) } : [])
+        super(ItemSupport, values ? values.collect { new DummyItem(it) } : [])
     }
 
     ItemMatcher(Item... items) {
-        super(items ? Arrays.asList(items) : [])
+        super(ItemSupport, items ? Arrays.asList(items) : [])
     }
 
     @Override

@@ -23,11 +23,11 @@ import static java.lang.String.valueOf
 
 class DisabledItemsMatcher extends CollectionPropertyMatcher<ItemSupport, Item> {
     DisabledItemsMatcher(String... values) {
-        super(values ? values.collect { new DummyItem(it) } : [])
+        super(ItemSupport, values ? values.collect { new DummyItem(it) } : [])
     }
 
     DisabledItemsMatcher(Item... items) {
-        super(items ? Arrays.asList(items) : [])
+        super(ItemSupport, items ? Arrays.asList(items) : [])
     }
 
     @Override

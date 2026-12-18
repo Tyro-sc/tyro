@@ -27,11 +27,11 @@ import static java.lang.String.valueOf
  */
 class RowMatcher extends CollectionPropertyMatcher<RowSupport, Row> {
     RowMatcher(String... values) {
-        super(values ? values.collect { new DummyRow(it) } : [])
+        super(RowSupport, values ? values.collect { new DummyRow(it) } : [])
     }
 
     RowMatcher(Row... rows) {
-        super(rows ? Arrays.asList(rows) : [])
+        super(RowSupport, rows ? Arrays.asList(rows) : [])
     }
 
     @Override

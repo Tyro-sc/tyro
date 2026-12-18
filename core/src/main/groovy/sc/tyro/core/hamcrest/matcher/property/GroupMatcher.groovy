@@ -27,11 +27,11 @@ import static java.lang.String.valueOf
  */
 class GroupMatcher extends CollectionPropertyMatcher<GroupSupport, Group> {
     GroupMatcher(String... values) {
-        super(values ? values.collect { new DummyGroup(it) } : [])
+        super(GroupSupport, values ? values.collect { new DummyGroup(it) } : [])
     }
 
     GroupMatcher(Group... groups) {
-        super(groups ? Arrays.asList(groups) : [])
+        super(GroupSupport, groups ? Arrays.asList(groups) : [])
     }
 
     @Override

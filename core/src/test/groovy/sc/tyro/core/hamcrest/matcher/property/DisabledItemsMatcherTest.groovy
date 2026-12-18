@@ -69,5 +69,17 @@ class DisabledItemsMatcherTest {
 
         error = assertThrows(AssertionError, { assertThat(cmp, has(disabledItems(item_3, item_4))) })
         MatcherAssert.assertThat(error.message, is('\nExpected: has disabled item(s) ["item_3_value", "item_4_value"]\n     but: has disabled item(s) ["item_1_value", "item_2_value"]'))
+
+        error = assertThrows(AssertionError, { assertThat(cmp, has(disabledItems('item_1_value'))) })
+        MatcherAssert.assertThat(error.message, is('\nExpected: has disabled item(s) ["item_1_value"]\n     but: has disabled item(s) ["item_1_value", "item_2_value"]'))
+
+        error = assertThrows(AssertionError, { assertThat(cmp, has(disabledItems(item_1))) })
+        MatcherAssert.assertThat(error.message, is('\nExpected: has disabled item(s) ["item_1_value"]\n     but: has disabled item(s) ["item_1_value", "item_2_value"]'))
+
+        error = assertThrows(AssertionError, { assertThat(cmp, has(disabledItems(new String[0]))) })
+        MatcherAssert.assertThat(error.message, is('\nExpected: has disabled item(s) []\n     but: has disabled item(s) ["item_1_value", "item_2_value"]'))
+
+        error = assertThrows(AssertionError, { assertThat(cmp, has(disabledItems(new Item[0]))) })
+        MatcherAssert.assertThat(error.message, is('\nExpected: has disabled item(s) []\n     but: has disabled item(s) ["item_1_value", "item_2_value"]'))
     }
 }

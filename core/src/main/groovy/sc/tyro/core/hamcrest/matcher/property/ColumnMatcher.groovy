@@ -27,11 +27,11 @@ import static java.lang.String.valueOf
  */
 class ColumnMatcher extends CollectionPropertyMatcher<ColumnSupport, Column> {
     ColumnMatcher(String... values) {
-        super(values ? values.collect { new DummyColumn(it) } : [])
+        super(ColumnSupport, values ? values.collect { new DummyColumn(it) } : [])
     }
 
     ColumnMatcher(Column... columns) {
-        super(columns ? Arrays.asList(columns) : [])
+        super(ColumnSupport, columns ? Arrays.asList(columns) : [])
     }
 
     @Override

@@ -27,11 +27,11 @@ import static java.lang.String.valueOf
  */
 class CellMatcher extends CollectionPropertyMatcher<CellSupport, Cell> {
     CellMatcher(String... values) {
-        super(values ? values.collect { new DummyCell(it) } : [])
+        super(CellSupport, values ? values.collect { new DummyCell(it) } : [])
     }
 
     CellMatcher(Cell... cells) {
-        super(cells ? Arrays.asList(cells) : [])
+        super(CellSupport, cells ? Arrays.asList(cells) : [])
     }
 
     @Override

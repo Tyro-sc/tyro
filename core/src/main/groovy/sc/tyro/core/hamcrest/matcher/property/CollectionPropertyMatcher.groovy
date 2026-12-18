@@ -30,9 +30,9 @@ import sc.tyro.core.hamcrest.PropertyMatcher
  */
 abstract class CollectionPropertyMatcher<S, E> extends PropertyMatcher<S> {
     private final List<E> expected
-    private List<E> actual
 
-    protected CollectionPropertyMatcher(List<E> expected) {
+    protected CollectionPropertyMatcher(Class<S> expectedType, List<E> expected) {
+        super(expectedType)
         this.expected = expected != null
                 ? Collections.unmodifiableList(new ArrayList<>(expected))
                 : Collections.emptyList()
@@ -46,7 +46,7 @@ abstract class CollectionPropertyMatcher<S, E> extends PropertyMatcher<S> {
 
     @Override
     protected boolean matchesSafely(S component) {
-        actual = actualElements(component)
+        List<E> actual = actualElements(component)
         actual.size() == expected.size() && actual.containsAll(expected)
     }
 
@@ -58,8 +58,7 @@ abstract class CollectionPropertyMatcher<S, E> extends PropertyMatcher<S> {
 
     @Override
     protected void describeMismatchSafely(S component, Description mismatchDescription) {
-        List<E> current = actual != null ? actual : actualElements(component)
         mismatchDescription.appendText("has ${propertyName()} ")
-        mismatchDescription.appendValueList('[', ', ', ']', current.collect { elementLabel(it) })
+        mismatchDescription.appendValueList('[', ', ', ']', actualElements(component).collect { elementLabel(it) })
     }
 }
