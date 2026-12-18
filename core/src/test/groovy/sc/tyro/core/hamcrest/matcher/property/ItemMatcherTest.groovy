@@ -25,6 +25,7 @@ import static org.hamcrest.MatcherAssert.assertThat
 import static org.hamcrest.Matchers.is
 import static org.junit.jupiter.api.Assertions.assertFalse
 import static org.junit.jupiter.api.Assertions.assertThrows
+import static org.junit.jupiter.api.Assertions.assertTrue
 import static org.mockito.Mockito.mock
 import static org.mockito.Mockito.when
 import static sc.tyro.core.hamcrest.Matchers.has
@@ -82,5 +83,40 @@ class ItemMatcherTest {
         StringDescription description = new StringDescription()
         matcher.describeMismatch(parentB, description)
         assertThat(description.toString(), is('has item(s) ["item_b"]'))
+    }
+
+    @Test
+    @DisplayName("Should support repeated matching and defensive copy for both constructors")
+    void retryAndDefensiveCopy() {
+        ItemSupport cmp = mock(ItemSupport)
+        Item item1 = mock(Item)
+        Item item2 = mock(Item)
+        Item item3 = mock(Item)
+        when(item1.value()).thenReturn('item_1')
+        when(item2.value()).thenReturn('item_2')
+        when(item3.value()).thenReturn('item_3')
+
+        // String... overload reused across failed then successful match
+        ItemMatcher byValues = new ItemMatcher('item_1', 'item_2')
+        when(cmp.items()).thenReturn([item1])
+        assertFalse(byValues.matches(cmp))
+        when(cmp.items()).thenReturn([item1, item2])
+        assertTrue(byValues.matches(cmp))
+        StringDescription valuesDesc = new StringDescription()
+        byValues.describeTo(valuesDesc)
+        assertThat(valuesDesc.toString(), is('item(s) ["item_1", "item_2"]'))
+
+        // Item... overload reused across failed then successful match + defensive copy against array mutation
+        Item[] expectedItems = [item1, item2] as Item[]
+        ItemMatcher byItems = new ItemMatcher(expectedItems)
+        expectedItems[0] = item3
+
+        when(cmp.items()).thenReturn([item3, item2])
+        assertFalse(byItems.matches(cmp))
+        when(cmp.items()).thenReturn([item1, item2])
+        assertTrue(byItems.matches(cmp))
+        StringDescription itemsDesc = new StringDescription()
+        byItems.describeTo(itemsDesc)
+        assertThat(itemsDesc.toString(), is('item(s) ["item_1", "item_2"]'))
     }
 }

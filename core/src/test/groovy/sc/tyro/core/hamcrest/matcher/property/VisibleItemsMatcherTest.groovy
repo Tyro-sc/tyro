@@ -16,6 +16,7 @@
 package sc.tyro.core.hamcrest.matcher.property
 
 import org.hamcrest.MatcherAssert
+import org.hamcrest.StringDescription
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import sc.tyro.core.component.Item
@@ -23,6 +24,7 @@ import sc.tyro.core.support.property.ItemSupport
 
 import static org.hamcrest.MatcherAssert.assertThat
 import static org.hamcrest.Matchers.is
+import static org.junit.jupiter.api.Assertions.assertFalse
 import static org.junit.jupiter.api.Assertions.assertThrows
 import static org.mockito.Mockito.mock
 import static org.mockito.Mockito.when
@@ -67,5 +69,38 @@ class VisibleItemsMatcherTest {
 
         error = assertThrows(AssertionError, { assertThat(cmp, has(visibleItems(item_3, item_4))) })
         MatcherAssert.assertThat(error.message, is('\nExpected: has visible item(s) ["item_3_value", "item_4_value"]\n     but: has visible item(s) ["item_1_value", "item_2_value"]'))
+    }
+
+    @Test
+    @DisplayName("Should describe mismatch using only supplied parent visible items")
+    void statelessMismatchReporting() {
+        ItemSupport parentA = mock(ItemSupport)
+        ItemSupport parentB = mock(ItemSupport)
+        Item visibleA = mock(Item)
+        Item hiddenA = mock(Item)
+        Item visibleB = mock(Item)
+        Item hiddenB = mock(Item)
+        when(visibleA.value()).thenReturn('visible_a')
+        when(visibleA.visible()).thenReturn(true)
+        when(hiddenA.value()).thenReturn('hidden_a')
+        when(hiddenA.visible()).thenReturn(false)
+        when(visibleB.value()).thenReturn('visible_b')
+        when(visibleB.visible()).thenReturn(true)
+        when(hiddenB.value()).thenReturn('hidden_b')
+        when(hiddenB.visible()).thenReturn(false)
+        when(parentA.items()).thenReturn([visibleA, hiddenA])
+        when(parentB.items()).thenReturn([visibleB, hiddenB])
+
+        VisibleItemsMatcher matcher = new VisibleItemsMatcher('expected')
+
+        StringDescription beforeMatch = new StringDescription()
+        matcher.describeMismatch(parentB, beforeMatch)
+        assertThat(beforeMatch.toString(), is('has visible item(s) ["visible_b"]'))
+
+        assertFalse(matcher.matches(parentA))
+
+        StringDescription afterOtherParent = new StringDescription()
+        matcher.describeMismatch(parentB, afterOtherParent)
+        assertThat(afterOtherParent.toString(), is('has visible item(s) ["visible_b"]'))
     }
 }
