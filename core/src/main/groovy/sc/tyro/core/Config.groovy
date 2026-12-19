@@ -50,16 +50,70 @@ class Config {
         if (!packageNames) {
             return
         }
+        Set<ClassLoader> classLoaders = collectClassLoaders()
         new ClassGraph()
+                .enableClassLoaders(classLoaders as ClassLoader[])
+                .enableNonSystemModules()
                 .enableClassInfo()
                 .acceptPackages(packageNames)
                 .scan()
                 .withCloseable { scanResult ->
                     componentTypes.addAll(scanResult
-                            .getSubclasses(Component.name)
+                            .getAllSubclasses(Component)
                             .filter { !it.isInterface() && !it.isAbstract() }
-                            .loadClasses()
-                            .findAll { Component.isAssignableFrom(it) && identifiers.hasIdentifier(it) })
+                            .collect { loadComponentClass(it.name, classLoaders) }
+                            .findAll { it != null && identifiers.hasIdentifier(it) })
                 }
+    }
+
+    private static Set<ClassLoader> collectClassLoaders() {
+        Set<ClassLoader> classLoaders = new LinkedHashSet<>()
+        Set<ModuleLayer> visitedLayers = new HashSet<>()
+        ClassLoader contextClassLoader = Thread.currentThread().contextClassLoader
+        if (contextClassLoader != null) {
+            classLoaders.add(contextClassLoader)
+        }
+        StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk { stream ->
+            stream.forEach { frame ->
+                Class<?> caller = frame.declaringClass
+                if (caller.classLoader != null) {
+                    classLoaders.add(caller.classLoader)
+                }
+                addModuleLayerLoaders(caller.module?.layer, visitedLayers, classLoaders)
+            }
+        }
+        addModuleLayerLoaders(ModuleLayer.boot(), visitedLayers, classLoaders)
+        if (Config.classLoader != null) {
+            classLoaders.add(Config.classLoader)
+        }
+        return classLoaders
+    }
+
+    private static void addModuleLayerLoaders(ModuleLayer layer, Set<ModuleLayer> visitedLayers, Set<ClassLoader> classLoaders) {
+        if (layer == null || !visitedLayers.add(layer)) {
+            return
+        }
+        layer.modules().each { mod ->
+            if (mod.classLoader != null) {
+                classLoaders.add(mod.classLoader)
+            }
+        }
+        layer.parents().each { parent ->
+            addModuleLayerLoaders(parent, visitedLayers, classLoaders)
+        }
+    }
+
+    private static Class<Component> loadComponentClass(String className, Collection<ClassLoader> classLoaders) {
+        for (ClassLoader loader : classLoaders) {
+            try {
+                Class<?> loaded = Class.forName(className, false, loader)
+                if (Component.isAssignableFrom(loaded)) {
+                    return (Class<Component>) loaded
+                }
+            } catch (ClassNotFoundException ignored) {
+                // Try the next classloader
+            }
+        }
+        return null
     }
 }
