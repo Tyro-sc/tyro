@@ -16,8 +16,47 @@
 package sc.tyro.core.internal
 
 import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
 
-@DisplayName("Wai Tests")
+import java.time.Duration
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+
+import static org.hamcrest.MatcherAssert.assertThat
+import static org.hamcrest.Matchers.containsString
+import static org.hamcrest.Matchers.lessThan
+import static org.junit.jupiter.api.Assertions.assertThrows
+
+@DisplayName("Wait Tests")
 class WaitTest {
-    // TODO finish
+    @Test
+    @DisplayName("Should succeed when condition becomes true before timeout")
+    void waitUntilSucceedsAfterRetry() {
+        AtomicInteger attempts = new AtomicInteger(0)
+        Wait.waitUntil({ attempts.incrementAndGet() >= 2 }, Duration.ofSeconds(1))
+        assert attempts.get() == 2
+    }
+
+    @Test
+    @DisplayName("Should report custom duration in failure message")
+    void waitUntilReportsCustomDuration() {
+        AssertionError error = assertThrows(AssertionError, {
+            Wait.waitUntil({ false }, Duration.ofMillis(150))
+        })
+        assertThat(error.message, containsString('Unable to reach the condition after 150 milliseconds'))
+    }
+
+    @Test
+    @DisplayName("Should enforce wall-clock deadline even when condition evaluation is slow")
+    void waitUntilRespectsWallClockDeadline() {
+        long startNanos = System.nanoTime()
+        assertThrows(AssertionError, {
+            Wait.waitUntil({
+                Thread.sleep(120)
+                return false
+            }, Duration.ofMillis(250))
+        })
+        long elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos)
+        assertThat(elapsedMillis, lessThan(800L))
+    }
 }

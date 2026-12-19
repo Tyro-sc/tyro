@@ -64,7 +64,11 @@ class GroovyExtensions {
 
     static void select(Selectable component, String... values) {
         values.each { value ->
-            component.items().find { it.value() == value }.each { select(component, (Item) it) }
+            Item item = component.items().find { it.value() == value }
+            if (item == null) {
+                throw new ComponentException("Item with value '${value}' is not contained by ${component.class.simpleName} ${component}")
+            }
+            select(component, item)
         }
     }
 
@@ -73,14 +77,18 @@ class GroovyExtensions {
             if (component.items().contains(item)) {
                 Tyro.select(item)
             } else {
-                throw new ComponentException("${item.class.simpleName} ${item} is not contains by ${component.class.simpleName} ${component}")
+                throw new ComponentException("${item.class.simpleName} ${item} is not contained by ${component.class.simpleName} ${component}")
             }
         }
     }
 
     static void unselect(UnSelectable component, String... values) {
         values.each { value ->
-            component.items().find { it.value() == value }.each { unselect(component, (Item) it) }
+            Item item = component.items().find { it.value() == value }
+            if (item == null) {
+                throw new ComponentException("Item with value '${value}' is not contained by ${component.class.simpleName} ${component}")
+            }
+            unselect(component, item)
         }
     }
 
@@ -89,7 +97,7 @@ class GroovyExtensions {
             if (component.items().contains(item)) {
                 Tyro.unselect(item)
             } else {
-                throw new ComponentException("${item.class.simpleName} ${item} is not contains by ${component.class.simpleName} ${component}")
+                throw new ComponentException("${item.class.simpleName} ${item} is not contained by ${component.class.simpleName} ${component}")
             }
         }
     }
@@ -133,12 +141,15 @@ class GroovyExtensions {
     }
 
     static void should(Component component, Closure closure) {
-        closure.delegate = component
-        closure(this)
-        for (Matcher matcher : component.blocks) {
-            waitUntil(closure, matcher)
+        try {
+            closure.delegate = component
+            closure(this)
+            for (Matcher matcher : component.blocks) {
+                waitUntil(closure, matcher)
+            }
+        } finally {
+            component.clearBlocks()
         }
-        component.clearBlocks()
     }
 
     static void be(Component component, Class<StateMatcher> matcher) {

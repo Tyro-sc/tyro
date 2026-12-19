@@ -104,6 +104,7 @@ class Component implements MouseSupport, Draggable {
     @Override
     boolean equals(Object o) {
         if (this.is(o)) return true
+        if (!(o instanceof Component)) return false
         id() == ((Component) o).id()
     }
 
@@ -119,7 +120,7 @@ class Component implements MouseSupport, Draggable {
 
     def asType(Class clazz) {
         if (Component.isAssignableFrom(clazz)) {
-            Component c = (Component) clazz.newInstance()
+            Component c = (Component) clazz.getDeclaredConstructor().newInstance()
             c.provider = provider
             c.meta = meta
             return c
