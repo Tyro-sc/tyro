@@ -50,15 +50,17 @@ class Config {
         if (!packageNames) {
             return
         }
+        ClassLoader classLoader = Thread.currentThread().contextClassLoader ?: Config.classLoader
         new ClassGraph()
+                .enableClassLoaders(classLoader)
                 .enableClassInfo()
                 .acceptPackages(packageNames)
                 .scan()
                 .withCloseable { scanResult ->
                     componentTypes.addAll(scanResult
-                            .getSubclasses(Component.name)
+                            .getAllSubclasses(Component)
                             .filter { !it.isInterface() && !it.isAbstract() }
-                            .loadClasses()
+                            .collect { Class.forName(it.name, false, classLoader) }
                             .findAll { Component.isAssignableFrom(it) && identifiers.hasIdentifier(it) })
                 }
     }
