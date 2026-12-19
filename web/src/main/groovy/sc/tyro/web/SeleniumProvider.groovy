@@ -77,7 +77,7 @@ class SeleniumProvider implements Provider {
 
     @Override
     List<MetaInfo> metaInfo(By.ByExpression expression) {
-        List<Map> infos = getJson("window.__tyro.metaInfos(${JsonOutput.toJson(removeTrailingChars(expression.expression))})")
+        List<Map> infos = getJson("window.__tyro.metaInfos(${JsonOutput.toJson(expression.expression)})")
         return infos.collect {
             new MetaInfo(
                     id: it.id,
@@ -263,7 +263,7 @@ class SeleniumProvider implements Provider {
 
         String expr = """
         return (function() {
-            if (!window.__tyro) { return '__TYRO_MISSING__'; }
+            if (typeof window.__tyro?.metaInfos !== 'function') { return '__TYRO_MISSING__'; }
             $element
             return ${removeTrailingChars(expression)};
         }());"""

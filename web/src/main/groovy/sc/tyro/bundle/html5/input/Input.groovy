@@ -44,7 +44,7 @@ trait Input implements Validity {
     }
 
     boolean focused() {
-        provider.check(id(), "document.activeElement === it")
+        provider.check(id(), "document.activeElement === it && document.hasFocus()")
     }
 
     void value(Object value) {

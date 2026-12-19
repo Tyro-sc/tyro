@@ -28,8 +28,8 @@ class Th extends Column {
     @Override
     List<Td> cells() {
         int index = provider.eval(id(), "Array.from(it.parentElement.children).indexOf(it) + 1") as int
-        String tableId = provider.eval(id(), "(() => { const t = it.closest('table'); if (!t.id) t.id = 'gen-' + Date.now() + '-' + Math.random().toString(36).slice(2); return t.id; })()")
-        provider.findAll(Td, By.expression("[id=\"${tableId}\"] tbody tr td:nth-child(${index})"))
+        String escapedTableId = provider.eval(id(), "(() => { const t = it.closest('table'); if (!t.id) t.id = 'gen-' + Date.now() + '-' + Math.random().toString(36).slice(2); return CSS.escape(t.id); })()")
+        provider.findAll(Td, By.expression("#${escapedTableId} > tbody > tr > td:nth-child(${index})"))
     }
 
     @Override
