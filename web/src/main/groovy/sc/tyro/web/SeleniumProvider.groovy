@@ -206,7 +206,7 @@ class SeleniumProvider implements Provider {
 
     @Override
     boolean enabled(Component component) {
-        !check(component.id(), "it.matches(':disabled') || it.hasAttribute('disabled')")
+        !check(component.id(), "Element.prototype.matches.call(it, ':disabled') || Element.prototype.hasAttribute.call(it, 'disabled')")
     }
 
     @Override
@@ -216,7 +216,7 @@ class SeleniumProvider implements Provider {
 
     @Override
     boolean contains(Component parent, Component child) {
-        check(parent.id(), "(() => { const child = document.getElementById(${JsonOutput.toJson(child.id())}); return Boolean(child && it !== child && it.contains(child)); })()")
+        check(parent.id(), "(() => { const child = document.getElementById(${JsonOutput.toJson(child.id())}); return Boolean(it && child && it !== child && Node.prototype.contains.call(it, child)); })()")
     }
 
     @Override

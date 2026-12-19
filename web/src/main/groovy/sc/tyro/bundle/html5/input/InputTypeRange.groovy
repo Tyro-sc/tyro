@@ -16,6 +16,7 @@
 package sc.tyro.bundle.html5.input
 
 
+import groovy.json.JsonOutput
 import sc.tyro.core.component.field.RangeField
 import sc.tyro.web.CssIdentifier
 
@@ -30,7 +31,7 @@ class InputTypeRange extends RangeField implements Input {
     }
 
     void value(Object value) {
-        provider.eval(null, "document.getElementById('${id()}').value = '${value}'")
+        provider.eval(null, "document.getElementById(${JsonOutput.toJson(id())}).value = ${JsonOutput.toJson(String.valueOf(value))}")
     }
 
     @Override

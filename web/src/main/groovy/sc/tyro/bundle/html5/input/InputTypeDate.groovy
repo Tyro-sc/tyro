@@ -15,6 +15,7 @@
  */
 package sc.tyro.bundle.html5.input
 
+import groovy.json.JsonOutput
 import sc.tyro.core.component.field.DateField
 import sc.tyro.web.CssIdentifier
 
@@ -26,7 +27,7 @@ import sc.tyro.web.CssIdentifier
 class InputTypeDate extends DateField implements Input {
     @Override
     void value(Object value) {
-        provider.runScript("document.getElementById('${id()}').value = '${value}'")
+        provider.runScript("document.getElementById(${JsonOutput.toJson(id())}).value = ${JsonOutput.toJson(String.valueOf(value))}")
     }
 
     @Override

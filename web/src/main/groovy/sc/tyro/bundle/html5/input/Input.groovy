@@ -15,6 +15,7 @@
  */
 package sc.tyro.bundle.html5.input
 
+import groovy.json.JsonOutput
 import sc.tyro.core.ComponentException
 
 import static sc.tyro.bundle.html5.input.Label.findFor
@@ -52,7 +53,7 @@ trait Input implements Validity {
             throw new ComponentException("${this.class.simpleName} ${this} is disabled and cannot be filled")
         }
         this.click()
-        provider.runScript("document.getElementById('${id()}').value = ''")
+        provider.runScript("document.getElementById(${JsonOutput.toJson(id())}).value = ''")
         type([String.valueOf(value)])
     }
 

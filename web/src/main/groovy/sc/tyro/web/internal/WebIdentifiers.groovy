@@ -26,7 +26,7 @@ import java.lang.annotation.Annotation
 
 class WebIdentifiers implements Identifiers {
     static Map factories = [
-            (CssIdentifier): { CssIdentifier annotation -> return "it.matches(${JsonOutput.toJson(annotation.value())})" }
+            (CssIdentifier): { CssIdentifier annotation -> return "Element.prototype.matches.call(it, ${JsonOutput.toJson(annotation.value())})" }
     ]
 
     boolean hasIdentifier(Class<? extends Component> c) {
