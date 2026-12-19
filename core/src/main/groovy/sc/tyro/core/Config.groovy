@@ -47,10 +47,19 @@ class Config {
     static void scan(String... packageNames) {
         scannedPackages = packageNames
         componentTypes.clear()
-        componentTypes.addAll(packageNames
-                .collect {new ClassGraph().acceptPackages(it).scan().getSubclasses(Component.name) }
-                .flatten()
-                .collect {it.loadClass() }
-                .findAll { Component.isAssignableFrom(it) && identifiers.hasIdentifier(it) })
+        if (!packageNames) {
+            return
+        }
+        new ClassGraph()
+                .enableClassInfo()
+                .acceptPackages(packageNames)
+                .scan()
+                .withCloseable { scanResult ->
+                    componentTypes.addAll(scanResult
+                            .getSubclasses(Component.name)
+                            .filter { !it.isInterface() && !it.isAbstract() }
+                            .loadClasses()
+                            .findAll { Component.isAssignableFrom(it) && identifiers.hasIdentifier(it) })
+                }
     }
 }
