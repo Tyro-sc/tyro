@@ -363,6 +363,7 @@
                             <breakBuildOnBinaryIncompatibleModifications>true</breakBuildOnBinaryIncompatibleModifications>
                             <parameter>
                                 <onlyModified>true</onlyModified>
+                                <skipPomModules>true</skipPomModules>
                                 <excludes>
                                     <exclude>*$_*_closure*</exclude>
                                 </excludes>
