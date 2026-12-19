@@ -1,0 +1,78 @@
+name: Binary Compatibility
+
+on:
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  binary-compatibility:
+    name: Verify Binary Compatibility
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+      - uses: actions/setup-java@v6
+        with:
+          java-version: 17
+          distribution: 'liberica'
+
+      - name: Resolve latest Maven Central version in same major
+        id: resolve-version
+        run: |
+          CURRENT_VERSION=$(./mvnw help:evaluate -Dexpression=project.version -q -DforceStdout)
+          MAJOR_VERSION="${CURRENT_VERSION%%.*}"
+          echo "Current project version: ${CURRENT_VERSION} (major: ${MAJOR_VERSION})"
+
+          METADATA=$(curl -fsSL "https://repo1.maven.org/maven2/sc/tyro/tyro/maven-metadata.xml")
+          PREVIOUS_VERSION=$(
+            (echo "${METADATA}" \
+              | sed -n 's|.*<version>\(.*\)</version>.*|\1|p' \
+              | grep -E "^${MAJOR_VERSION}\.[0-9]+\.[0-9]+$" || true) \
+              | sort -V \
+              | tail -n 1
+          )
+
+          if [ -z "${PREVIOUS_VERSION}" ]; then
+            echo "::notice::No released version found on Maven Central for major version ${MAJOR_VERSION}. Skipping binary compatibility check."
+          else
+            echo "Latest Maven Central version for major ${MAJOR_VERSION}: ${PREVIOUS_VERSION}"
+          fi
+
+          echo "current_version=${CURRENT_VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "major_version=${MAJOR_VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "previous_version=${PREVIOUS_VERSION}" >> "${GITHUB_OUTPUT}"
+
+      - name: Check binary compatibility
+        if: steps.resolve-version.outputs.previous_version != ''
+        run: >-
+          ./mvnw verify
+          -Pbinary-compat
+          -Dmaven.test.skip=true
+          -Djapicmp.oldVersion=${{ steps.resolve-version.outputs.previous_version }}
+          --fail-at-end
+          -B
+
+      - name: Publish compatibility summary
+        if: always() && steps.resolve-version.outputs.previous_version != ''
+        run: |
+          for report in */target/japicmp/japicmp.md; do
+            if [ -f "${report}" ]; then
+              module="${report%%/*}"
+              echo "## Module \`${module}\`" >> "${GITHUB_STEP_SUMMARY}"
+              cat "${report}" >> "${GITHUB_STEP_SUMMARY}"
+              echo "" >> "${GITHUB_STEP_SUMMARY}"
+            fi
+          done
