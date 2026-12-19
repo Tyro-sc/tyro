@@ -52,7 +52,7 @@ class Config {
         }
         ClassLoader classLoader = Thread.currentThread().contextClassLoader ?: Config.classLoader
         new ClassGraph()
-                .enableClasspath()
+                .enableClassLoaders(classLoader)
                 .enableClassInfo()
                 .acceptPackages(packageNames)
                 .scan()
