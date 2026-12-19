@@ -64,6 +64,8 @@ class ComponentTest {
 
         assert cmp_1 != cmp_2 // Not same id
         assert cmp_1 == cmp_3  // Same id
+        assert !cmp_1.equals(null)
+        assert !cmp_1.equals('1')
 
         assert cmp_1.hashCode() == '1'.hashCode() // hashCode is based on id
     }
@@ -139,6 +141,7 @@ class ComponentTest {
         Component cmp = new Widget()
 
         cmp as Widget
+        assert (cmp as InnerComponent) instanceof InnerComponent
 
         Exception ex = assertThrows(IllegalStateException, { cmp as BigDecimal })
         assert ex.message == "Unable to assign instance to class java.math.BigDecimal"
@@ -151,4 +154,6 @@ class ComponentTest {
 
         assert metaInfo.toString() == 'id=id, node=node'
     }
+
+    class InnerComponent extends Component {}
 }

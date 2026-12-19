@@ -23,6 +23,7 @@ import org.slf4j.LoggerFactory
 import sc.tyro.core.Config
 
 import java.time.Duration
+import java.util.concurrent.TimeUnit
 
 /**
  * @author Mathieu Carbou
@@ -37,11 +38,14 @@ class Wait {
 
     static void waitUntil(Closure c, Matcher what, Duration duration) {
         boolean success = false
-        long timeout = (duration != null) ? duration.toMillis() : Config.waitUntil.toMillis()
-        long interval = 200
+        long timeoutMillis = (duration != null) ? duration.toMillis() : Config.waitUntil.toMillis()
+        long intervalMillis = 200L
+        long deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(Math.max(0L, timeoutMillis))
 
-        LOGGER.debug("WaitUntil: " + timeout)
-        for (; timeout > 0; timeout -= interval) {
+        LOGGER.debug("WaitUntil: " + timeoutMillis)
+        boolean firstAttempt = true
+        while (firstAttempt || System.nanoTime() < deadlineNanos) {
+            firstAttempt = false
             try {
                 if (what ? what.matches(c.delegate) : c()) {
                     success = true
@@ -51,12 +55,17 @@ class Wait {
                 LOGGER.debug('Matcher evaluation fail with this exception : ' + e.message)
                 LOGGER.debug('Retrying...')
             }
-            Thread.sleep(interval)
+
+            long remainingMillis = TimeUnit.NANOSECONDS.toMillis(deadlineNanos - System.nanoTime())
+            if (remainingMillis <= 0L) {
+                break
+            }
+            Thread.sleep(Math.min(intervalMillis, remainingMillis))
         }
 
         if (!success) {
             Description description = new StringDescription()
-            description.appendText('Unable to reach the condition after ' + Config.waitUntil.toMillis() + ' milliseconds')
+            description.appendText('Unable to reach the condition after ' + timeoutMillis + ' milliseconds')
             if (what) {
                 description.appendText('\nExpected: ')
                         .appendDescriptionOf(what)

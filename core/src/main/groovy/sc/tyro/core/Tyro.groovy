@@ -389,11 +389,14 @@ class Tyro {
 
     // Find the first superclass that extend Component
     private static Class superClassOf(Class clazz) {
+        if (clazz == null || clazz == Component || clazz.isInterface()) {
+            return clazz
+        }
         Class last = clazz
-        while (last.superclass.name != Component.name) {
+        while (last.superclass != null && last.superclass != Component) {
             last = last.superclass
         }
-        return last
+        return last.superclass == Component ? last : clazz
     }
 
     private static String buildMessage(String pre, Set components, Class clazz, String selector) {

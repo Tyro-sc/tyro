@@ -25,6 +25,9 @@ import sc.tyro.core.component.field.TextField
 import sc.tyro.core.input.MouseModifiers
 import sc.tyro.core.provider.ScreenshotProvider
 import sc.tyro.core.support.Clearable
+import sc.tyro.core.support.Selectable
+
+import java.time.Duration
 
 import static org.hamcrest.MatcherAssert.assertThat
 import static org.hamcrest.Matchers.containsString
@@ -328,7 +331,10 @@ class ActionTest {
         verify(provider, times(2)).click(item_2, [LEFT, SINGLE] as Collection<MouseModifiers>, [CTRL])
 
         Exception ex = assertThrows(ComponentException, { listBox.select(item_3) })
-        assertThat(ex.message, containsString('is not contains by'))
+        assertThat(ex.message, containsString('is not contained by'))
+
+        ex = assertThrows(ComponentException, { listBox.select('Unknown') })
+        assertThat(ex.message, containsString("Item with value 'Unknown' is not contained by"))
     }
 
     @Test
@@ -364,7 +370,37 @@ class ActionTest {
         verify(provider, times(2)).click(item_2, [LEFT, SINGLE] as Collection<MouseModifiers>, [CTRL])
 
         Exception ex = assertThrows(ComponentException, { listBox.unselect(item_3) })
-        assertThat(ex.message, containsString('is not contains by'))
+        assertThat(ex.message, containsString('is not contained by'))
+
+        ex = assertThrows(ComponentException, { listBox.unselect('Unknown') })
+        assertThat(ex.message, containsString("Item with value 'Unknown' is not contained by"))
+    }
+
+    @Test
+    @DisplayName("Should clear queued blocks when should() assertion fails")
+    void shouldClearsBlocksOnFailure() {
+        Duration previous = Config.waitUntil
+        Config.waitUntil = Duration.ofMillis(50)
+        try {
+            Component cmp = new Component(provider, mock(MetaDataProvider))
+            when(provider.enabled(cmp)).thenReturn(true)
+
+            assertThrows(AssertionError, { cmp.should { be disabled } })
+            assert cmp.blocks.isEmpty()
+
+            // Subsequent should() on the same component must not re-run the stale failed matcher
+            cmp.should { be enabled }
+        } finally {
+            Config.waitUntil = previous
+        }
+    }
+
+    @Test
+    @DisplayName("Should handle Component and interfaces safely in superClassOf")
+    void superClassOfSafety() {
+        assert Tyro.superClassOf(Component) == Component
+        assert Tyro.superClassOf(Selectable) == Selectable
+        assert Tyro.superClassOf(null) == null
     }
 
     @Test
