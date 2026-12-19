@@ -22,7 +22,7 @@ import org.hamcrest.TypeSafeMatcher
  * @since 1.0.0
  */
 abstract class PropertyMatcher<T> extends TypeSafeMatcher<T> {
-    protected PropertyMatcher() {
+    PropertyMatcher() {
         super()
     }
 
