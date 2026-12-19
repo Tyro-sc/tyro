@@ -68,6 +68,7 @@ class Config {
 
     private static Set<ClassLoader> collectClassLoaders() {
         Set<ClassLoader> classLoaders = new LinkedHashSet<>()
+        Set<ModuleLayer> visitedLayers = new HashSet<>()
         ClassLoader contextClassLoader = Thread.currentThread().contextClassLoader
         if (contextClassLoader != null) {
             classLoaders.add(contextClassLoader)
@@ -78,24 +79,27 @@ class Config {
                 if (caller.classLoader != null) {
                     classLoaders.add(caller.classLoader)
                 }
-                addModuleLayerLoaders(caller.module?.layer, classLoaders)
+                addModuleLayerLoaders(caller.module?.layer, visitedLayers, classLoaders)
             }
         }
-        addModuleLayerLoaders(ModuleLayer.boot(), classLoaders)
+        addModuleLayerLoaders(ModuleLayer.boot(), visitedLayers, classLoaders)
         if (Config.classLoader != null) {
             classLoaders.add(Config.classLoader)
         }
         return classLoaders
     }
 
-    private static void addModuleLayerLoaders(ModuleLayer layer, Set<ClassLoader> classLoaders) {
-        if (layer == null) {
+    private static void addModuleLayerLoaders(ModuleLayer layer, Set<ModuleLayer> visitedLayers, Set<ClassLoader> classLoaders) {
+        if (layer == null || !visitedLayers.add(layer)) {
             return
         }
         layer.modules().each { mod ->
             if (mod.classLoader != null) {
                 classLoaders.add(mod.classLoader)
             }
+        }
+        layer.parents().each { parent ->
+            addModuleLayerLoaders(parent, visitedLayers, classLoaders)
         }
     }
 
