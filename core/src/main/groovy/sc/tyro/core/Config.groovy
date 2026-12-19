@@ -50,9 +50,17 @@ class Config {
         if (!packageNames) {
             return
         }
-        ClassLoader classLoader = Thread.currentThread().contextClassLoader ?: Config.classLoader
+        Set<ClassLoader> classLoaders = new LinkedHashSet<>()
+        ClassLoader contextClassLoader = Thread.currentThread().contextClassLoader
+        if (contextClassLoader != null) {
+            classLoaders.add(contextClassLoader)
+        }
+        if (Config.classLoader != null) {
+            classLoaders.add(Config.classLoader)
+        }
         new ClassGraph()
-                .enableClassLoaders(classLoader)
+                .enableClassLoaders(classLoaders as ClassLoader[])
+                .enableNonSystemModules()
                 .enableClassInfo()
                 .acceptPackages(packageNames)
                 .scan()
@@ -60,8 +68,22 @@ class Config {
                     componentTypes.addAll(scanResult
                             .getAllSubclasses(Component)
                             .filter { !it.isInterface() && !it.isAbstract() }
-                            .collect { Class.forName(it.name, false, classLoader) }
-                            .findAll { Component.isAssignableFrom(it) && identifiers.hasIdentifier(it) })
+                            .collect { loadComponentClass(it.name, classLoaders) }
+                            .findAll { it != null && identifiers.hasIdentifier(it) })
                 }
+    }
+
+    private static Class<Component> loadComponentClass(String className, Collection<ClassLoader> classLoaders) {
+        for (ClassLoader loader : classLoaders) {
+            try {
+                Class<?> loaded = Class.forName(className, false, loader)
+                if (Component.isAssignableFrom(loaded)) {
+                    return (Class<Component>) loaded
+                }
+            } catch (ClassNotFoundException ignored) {
+                // Try the next classloader
+            }
+        }
+        return null
     }
 }
