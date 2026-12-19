@@ -49,14 +49,17 @@ class WaitTest {
     @Test
     @DisplayName("Should enforce wall-clock deadline even when condition evaluation is slow")
     void waitUntilRespectsWallClockDeadline() {
+        AtomicInteger attempts = new AtomicInteger(0)
         long startNanos = System.nanoTime()
         assertThrows(AssertionError, {
             Wait.waitUntil({
-                Thread.sleep(120)
+                attempts.incrementAndGet()
+                Thread.sleep(350)
                 return false
             }, Duration.ofMillis(250))
         })
         long elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos)
+        assert attempts.get() == 1
         assertThat(elapsedMillis, lessThan(800L))
     }
 }

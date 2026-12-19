@@ -43,7 +43,9 @@ class Wait {
         long deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(Math.max(0L, timeoutMillis))
 
         LOGGER.debug("WaitUntil: " + timeoutMillis)
-        while (true) {
+        boolean firstAttempt = true
+        while (firstAttempt || System.nanoTime() < deadlineNanos) {
+            firstAttempt = false
             try {
                 if (what ? what.matches(c.delegate) : c()) {
                     success = true
