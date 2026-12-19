@@ -15,6 +15,7 @@
  */
 package sc.tyro.web.internal
 
+import groovy.json.JsonOutput
 import sc.tyro.core.ComponentException
 import sc.tyro.core.Identifiers
 import sc.tyro.core.component.Component
@@ -25,7 +26,7 @@ import java.lang.annotation.Annotation
 
 class WebIdentifiers implements Identifiers {
     static Map factories = [
-            (CssIdentifier): { CssIdentifier annotation -> return "it.is('${annotation.value()}')" }
+            (CssIdentifier): { CssIdentifier annotation -> return "it.matches(${JsonOutput.toJson(annotation.value())})" }
     ]
 
     boolean hasIdentifier(Class<? extends Component> c) {

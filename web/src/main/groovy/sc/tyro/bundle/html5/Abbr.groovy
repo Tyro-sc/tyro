@@ -28,11 +28,11 @@ import sc.tyro.web.CssIdentifier
 class Abbr extends Component implements TextSupport, TitleSupport {
     @Override
     String text() {
-        provider.eval(id(), "it.text()")
+        provider.eval(id(), "it.textContent")
     }
 
     @Override
     String title() {
-        provider.eval(id(), "it.prop('title')") as String
+        provider.eval(id(), "it.title") as String
     }
 }

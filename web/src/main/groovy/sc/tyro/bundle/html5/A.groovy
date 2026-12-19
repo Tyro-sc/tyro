@@ -26,11 +26,11 @@ import sc.tyro.web.CssIdentifier
 class A extends Link {
     @Override
     String reference() {
-        provider. eval(this.id(), "it.prop('href')")
+        provider.eval(this.id(), "it.href")
     }
 
     @Override
     String text() {
-        provider. eval(this.id(), "it.text()")
+        provider.eval(this.id(), "it.textContent")
     }
 }

@@ -27,6 +27,6 @@ import sc.tyro.web.CssIdentifier
 class Pre extends Component implements TextSupport {
     @Override
     String text() {
-        provider.eval(id(), "it.text()")
+        provider.eval(id(), "it.textContent")
     }
 }

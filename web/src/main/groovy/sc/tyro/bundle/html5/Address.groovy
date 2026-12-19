@@ -27,6 +27,6 @@ import sc.tyro.web.CssIdentifier
 class Address extends Component implements TextSupport {
     @Override
     String text() {
-        provider.eval(id(), "it.text().trim()")
+        provider.eval(id(), "it.textContent.trim()")
     }
 }

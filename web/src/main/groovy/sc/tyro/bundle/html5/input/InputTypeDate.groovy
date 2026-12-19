@@ -26,27 +26,27 @@ import sc.tyro.web.CssIdentifier
 class InputTypeDate extends DateField implements Input {
     @Override
     void value(Object value) {
-        provider.runScript("\$('[id=\"${id()}\"]').val('" + value + "')")
+        provider.runScript("document.getElementById('${id()}').value = '${value}'")
     }
 
     @Override
     Object minimum() {
-        provider.eval(id(), "it.prop('min')")
+        provider.eval(id(), "it.min")
     }
 
     @Override
     Object maximum() {
-        provider.eval(id(), "it.prop('max')")
+        provider.eval(id(), "it.max")
     }
 
     @Override
     Object step() {
-        Object value = provider.eval(id(), "it.prop('step')")
+        Object value = provider.eval(id(), "it.step")
         return  (value) ? value as BigDecimal : 0
     }
 
     @Override
     boolean inRange() {
-        !(provider.check(id(), "it[0].validity.rangeUnderflow") || provider.check(id(), "it[0].validity.rangeOverflow"))
+        !(provider.check(id(), "it.validity.rangeUnderflow") || provider.check(id(), "it.validity.rangeOverflow"))
     }
 }

@@ -26,6 +26,6 @@ import sc.tyro.web.CssIdentifier
 class Td extends Cell {
     @Override
     Object value() {
-        provider.eval(id(), "it.text().trim()")
+        provider.eval(id(), "it.textContent.trim()")
     }
 }

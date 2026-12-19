@@ -21,10 +21,10 @@ package sc.tyro.bundle.html5.input
  */
 trait Validity {
     boolean valid() {
-        provider.check(id(), "it[0].validity.valid")
+        provider.check(id(), "it.validity.valid")
     }
 
     String errorMessage() {
-        provider.eval(id(), "it[0].validationMessage")
+        provider.eval(id(), "it.validationMessage")
     }
 }

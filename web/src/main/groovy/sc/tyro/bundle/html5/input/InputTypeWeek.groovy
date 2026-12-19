@@ -26,6 +26,6 @@ import sc.tyro.web.CssIdentifier
 class InputTypeWeek extends WeekField implements Input {
     @Override
     void value(Object value) {
-        provider.runScript("\$('[id=\"${id()}\"]').val('" + value + "')")
+        provider.runScript("document.getElementById('${id()}').value = '${value}'")
     }
 }

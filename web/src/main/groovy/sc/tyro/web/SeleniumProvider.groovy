@@ -15,6 +15,7 @@
  */
 package sc.tyro.web
 
+import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import io.github.classgraph.ClassGraph
 import org.openqa.selenium.JavascriptExecutor
@@ -76,7 +77,7 @@ class SeleniumProvider implements Provider {
 
     @Override
     List<MetaInfo> metaInfo(By.ByExpression expression) {
-        List<Map> infos = getJson("${removeTrailingChars(expression.expression)}.tyro({method: 'metaInfos'});")
+        List<Map> infos = getJson("window.__tyro.metaInfos(${JsonOutput.toJson(removeTrailingChars(expression.expression))})")
         return infos.collect {
             new MetaInfo(
                     id: it.id,
@@ -89,7 +90,7 @@ class SeleniumProvider implements Provider {
     void click(Component component, Collection<MouseModifiers> mouseModifiers, Collection<?> keys) {
         WebElement element = webDriver.findElement(org.openqa.selenium.By.id(component.id()))
         // https://github.com/mozilla/geckodriver/issues/776
-        runScript("document.getElementById('${component.id()}').scrollIntoView({behavior:'auto',block:'center',inline:'center'});")
+        runScript("document.getElementById(${JsonOutput.toJson(component.id())}).scrollIntoView({behavior:'auto',block:'center',inline:'center'});")
 
         // Temporary hack until Selenium fix
         if (optionInDropdown(component.id())) {
@@ -205,17 +206,17 @@ class SeleniumProvider implements Provider {
 
     @Override
     boolean enabled(Component component) {
-        !check(component.id(), "it.is(':disabled') || !!it.attr('disabled')")
+        !check(component.id(), "it.matches(':disabled') || it.hasAttribute('disabled')")
     }
 
     @Override
     boolean visible(Component component) {
-        !check(component.id(), "it.is(':hidden')")
+        check(component.id(), "Boolean(it.offsetWidth || it.offsetHeight || it.getClientRects().length)")
     }
 
     @Override
     boolean contains(Component parent, Component child) {
-        Integer.valueOf(eval(parent.id(), "it.has('#${child.id()}').length")) > 0
+        check(parent.id(), "(() => { const child = document.getElementById(${JsonOutput.toJson(child.id())}); return Boolean(child && it !== child && it.contains(child)); })()")
     }
 
     @Override
@@ -248,7 +249,7 @@ class SeleniumProvider implements Provider {
             case By.ByExpression:
                 return by as By.ByExpression
             case By.ById:
-                return expression("#" + ((By.ById) by).id)
+                return expression('[id="' + ((By.ById) by).id + '"]')
             default:
                 throw new RuntimeException("Invalid By.xxx")
         }
@@ -257,18 +258,15 @@ class SeleniumProvider implements Provider {
     private String execute(String id, String expression) {
         String element = ''
         if (id) {
-            element = "var it = el = \$('[id=\"${id}\"]');"
+            element = "const it = document.getElementById(${JsonOutput.toJson(id)});"
         }
 
         String expr = """
-        return (function(jQuery) {
-            if(!jQuery) { return '__JQUERY_MISSING__'; }
-            if (!jQuery().tyro) { return '__TYRO_MISSING__'; }
-            else {
-                $element
-                return ${removeTrailingChars(expression)};
-            }
-        }(window.jQuery));"""
+        return (function() {
+            if (!window.__tyro) { return '__TYRO_MISSING__'; }
+            $element
+            return ${removeTrailingChars(expression)};
+        }());"""
 
         LOGGER.debug('====== Expression ======')
         LOGGER.debug(expr)
@@ -278,12 +276,6 @@ class SeleniumProvider implements Provider {
         LOGGER.debug('======== RESULT ========')
         LOGGER.debug(v)
 
-        if (v == '__JQUERY_MISSING__') {
-            js.executeScript(getClass().getResource('jquery-3.6.0.slim.min.js').text + getClass()
-                    .getResource('tyro.js').text)
-            registeredScripts.each { js.executeScript(it) }
-            return execute(id, expression)
-        }
         if (v == '__TYRO_MISSING__') {
             js.executeScript(getClass().getResource('tyro.js').text)
             registeredScripts.each { js.executeScript(it) }
@@ -299,7 +291,7 @@ class SeleniumProvider implements Provider {
     }
 
     private boolean optionInDropdown(String id) {
-        return check(id, "it.prop('tagName').toLowerCase() === 'option' && !it.closest('select').prop('multiple')")
+        return check(id, "it.tagName.toLowerCase() === 'option' && !it.closest('select')?.multiple")
     }
 
     static class Components<T extends Component> {

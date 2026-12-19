@@ -27,8 +27,9 @@ import sc.tyro.web.CssIdentifier
 class Th extends Column {
     @Override
     List<Td> cells() {
-        int index = provider.eval(id(), "it.index() + 1") as int
-        provider.findAll(Td, By.expression("\$('[id=\"${id()}\"]').closest('table').find('tbody tr').find('td:nth-child(${index})')"))
+        int index = provider.eval(id(), "Array.from(it.parentElement.children).indexOf(it) + 1") as int
+        String tableId = provider.eval(id(), "(() => { const t = it.closest('table'); if (!t.id) t.id = 'gen-' + Date.now() + '-' + Math.random().toString(36).slice(2); return t.id; })()")
+        provider.findAll(Td, By.expression("[id=\"${tableId}\"] tbody tr td:nth-child(${index})"))
     }
 
     @Override
@@ -38,6 +39,6 @@ class Th extends Column {
 
     @Override
     String title() {
-        provider.eval(id(), "it.text().trim()")
+        provider.eval(id(), "it.textContent.trim()")
     }
 }

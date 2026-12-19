@@ -26,6 +26,6 @@ import sc.tyro.web.CssIdentifier
 class InputTypeDateTimeLocal extends DateTimeField implements Input {
     @Override
     void value(Object value) {
-        provider.runScript("\$('[id=\"${id()}\"]').val('" + value + "')")
+        provider.runScript("document.getElementById('${id()}').value = '${value}'")
     }
 }

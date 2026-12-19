@@ -28,7 +28,7 @@ import static sc.tyro.bundle.html5.input.Label.findFor
 class InputTypeRadio extends Radio implements Validity {
     @Override
     boolean checked() {
-        provider.check(id(), "it.is(':checked')")
+        provider.check(id(), "it.checked")
     }
 
     @Override

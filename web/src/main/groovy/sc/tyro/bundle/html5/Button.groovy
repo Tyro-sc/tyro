@@ -25,6 +25,6 @@ import sc.tyro.web.CssIdentifier
 class Button extends sc.tyro.core.component.Button {
     @Override
     String text() {
-        provider.eval(this.id(), "it.is('input') ? it.val() : it.text().trim()")
+        provider.eval(this.id(), "it.matches('input') ? it.value : it.textContent.trim()")
     }
 }

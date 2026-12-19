@@ -25,6 +25,6 @@ import sc.tyro.web.CssIdentifier
 class Label extends sc.tyro.core.component.Label {
     @Override
     String text() {
-        provider.eval(id(), "it.text()")
+        provider.eval(id(), "it.textContent")
     }
 }

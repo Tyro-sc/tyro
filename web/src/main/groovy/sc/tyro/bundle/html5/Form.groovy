@@ -27,25 +27,25 @@ import sc.tyro.web.CssIdentifier
 class Form extends sc.tyro.core.component.Form {
     @Override
     void reset() {
-        Button reset_button = provider.find(Button, By.expression('[id="' + id() + '"] [type=reset]:first'))
-        if (reset_button && reset_button.available())
-            reset_button.click()
+        List<Button> resetButtons = provider.findAll(Button, By.expression('[id="' + id() + '"] [type=reset]'))
+        if (resetButtons && resetButtons[0].available())
+            resetButtons[0].click()
         else
             throw new ComponentException('Cannot reset form without reset button')
     }
 
     @Override
     void submit() {
-        Button submit_button = provider.find(Button, By.expression('[id="' + id() + '"] [type=submit]:first'))
-        if (submit_button && submit_button.available())
-            submit_button.click()
+        List<Button> submitButtons = provider.findAll(Button, By.expression('[id="' + id() + '"] [type=submit]'))
+        if (submitButtons && submitButtons[0].available())
+            submitButtons[0].click()
         else
             throw new ComponentException('Cannot submit form without submit button')
     }
 
     @Override
     boolean valid() {
-        provider.check(id(), "it[0].reportValidity()")
+        provider.check(id(), "it.reportValidity()")
     }
 
     @Override

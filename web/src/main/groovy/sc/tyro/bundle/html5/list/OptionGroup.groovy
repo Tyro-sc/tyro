@@ -34,6 +34,6 @@ class OptionGroup extends Group {
     }
 
     String value() {
-        provider.eval(id(), "it.attr('label')")
+        provider.eval(id(), "it.getAttribute('label')")
     }
 }

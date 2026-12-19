@@ -40,7 +40,7 @@ class MultiSelect extends ListBox implements Validity {
 
 
     List<Option> visibleItems() {
-        int size = provider.eval(id(), "it.prop('size')") as Integer
+        int size = provider.eval(id(), "it.size") as Integer
         items()[0..size - 1]
     }
 
