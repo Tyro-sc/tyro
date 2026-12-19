@@ -50,14 +50,7 @@ class Config {
         if (!packageNames) {
             return
         }
-        Set<ClassLoader> classLoaders = new LinkedHashSet<>()
-        ClassLoader contextClassLoader = Thread.currentThread().contextClassLoader
-        if (contextClassLoader != null) {
-            classLoaders.add(contextClassLoader)
-        }
-        if (Config.classLoader != null) {
-            classLoaders.add(Config.classLoader)
-        }
+        Set<ClassLoader> classLoaders = collectClassLoaders()
         new ClassGraph()
                 .enableClassLoaders(classLoaders as ClassLoader[])
                 .enableNonSystemModules()
@@ -71,6 +64,39 @@ class Config {
                             .collect { loadComponentClass(it.name, classLoaders) }
                             .findAll { it != null && identifiers.hasIdentifier(it) })
                 }
+    }
+
+    private static Set<ClassLoader> collectClassLoaders() {
+        Set<ClassLoader> classLoaders = new LinkedHashSet<>()
+        ClassLoader contextClassLoader = Thread.currentThread().contextClassLoader
+        if (contextClassLoader != null) {
+            classLoaders.add(contextClassLoader)
+        }
+        StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk { stream ->
+            stream.forEach { frame ->
+                Class<?> caller = frame.declaringClass
+                if (caller.classLoader != null) {
+                    classLoaders.add(caller.classLoader)
+                }
+                addModuleLayerLoaders(caller.module?.layer, classLoaders)
+            }
+        }
+        addModuleLayerLoaders(ModuleLayer.boot(), classLoaders)
+        if (Config.classLoader != null) {
+            classLoaders.add(Config.classLoader)
+        }
+        return classLoaders
+    }
+
+    private static void addModuleLayerLoaders(ModuleLayer layer, Set<ClassLoader> classLoaders) {
+        if (layer == null) {
+            return
+        }
+        layer.modules().each { mod ->
+            if (mod.classLoader != null) {
+                classLoaders.add(mod.classLoader)
+            }
+        }
     }
 
     private static Class<Component> loadComponentClass(String className, Collection<ClassLoader> classLoaders) {
