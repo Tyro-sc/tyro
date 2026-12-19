@@ -16,6 +16,7 @@
 package sc.tyro.core.hamcrest.matcher.property
 
 import org.hamcrest.MatcherAssert
+import org.hamcrest.StringDescription
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import sc.tyro.core.component.Item
@@ -23,6 +24,7 @@ import sc.tyro.core.support.property.ItemSupport
 
 import static org.hamcrest.MatcherAssert.assertThat
 import static org.hamcrest.Matchers.is
+import static org.junit.jupiter.api.Assertions.assertFalse
 import static org.junit.jupiter.api.Assertions.assertThrows
 import static org.mockito.Mockito.mock
 import static org.mockito.Mockito.when
@@ -67,5 +69,38 @@ class UnSelectedItemsMatcherTest {
 
         error = assertThrows(AssertionError, { assertThat(cmp, has(unSelectedItems(item_1, item_2))) })
         MatcherAssert.assertThat(error.message, is('\nExpected: has unselected item(s) ["item_1_value", "item_2_value"]\n     but: has unselected item(s) ["item_3_value", "item_4_value"]'))
+    }
+
+    @Test
+    @DisplayName("Should describe mismatch using only supplied parent unselected items")
+    void statelessMismatchReporting() {
+        ItemSupport parentA = mock(ItemSupport)
+        ItemSupport parentB = mock(ItemSupport)
+        Item selectedA = mock(Item)
+        Item unselectedA = mock(Item)
+        Item selectedB = mock(Item)
+        Item unselectedB = mock(Item)
+        when(selectedA.value()).thenReturn('selected_a')
+        when(selectedA.selected()).thenReturn(true)
+        when(unselectedA.value()).thenReturn('unselected_a')
+        when(unselectedA.selected()).thenReturn(false)
+        when(selectedB.value()).thenReturn('selected_b')
+        when(selectedB.selected()).thenReturn(true)
+        when(unselectedB.value()).thenReturn('unselected_b')
+        when(unselectedB.selected()).thenReturn(false)
+        when(parentA.items()).thenReturn([selectedA, unselectedA])
+        when(parentB.items()).thenReturn([selectedB, unselectedB])
+
+        UnSelectedItemsMatcher matcher = new UnSelectedItemsMatcher('expected')
+
+        StringDescription beforeMatch = new StringDescription()
+        matcher.describeMismatch(parentB, beforeMatch)
+        assertThat(beforeMatch.toString(), is('has unselected item(s) ["unselected_b"]'))
+
+        assertFalse(matcher.matches(parentA))
+
+        StringDescription afterOtherParent = new StringDescription()
+        matcher.describeMismatch(parentB, afterOtherParent)
+        assertThat(afterOtherParent.toString(), is('has unselected item(s) ["unselected_b"]'))
     }
 }
