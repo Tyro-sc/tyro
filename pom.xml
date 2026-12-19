@@ -74,6 +74,7 @@
         <codenarc-maven-plugin>0.22-1</codenarc-maven-plugin>
         <codenarc.version>3.3.0</codenarc.version>
         <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
+        <japicmp-maven-plugin.version>1.0.0</japicmp-maven-plugin.version>
     </properties>
 
     <licenses>
@@ -333,6 +334,51 @@
                         <configuration>
                             <publishingServerId>central</publishingServerId>
                         </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <profile>
+            <id>binary-compat</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>com.github.siom79.japicmp</groupId>
+                        <artifactId>japicmp-maven-plugin</artifactId>
+                        <version>${japicmp-maven-plugin.version}</version>
+                        <configuration>
+                            <oldVersion>
+                                <dependency>
+                                    <groupId>${project.groupId}</groupId>
+                                    <artifactId>${project.artifactId}</artifactId>
+                                    <version>${japicmp.oldVersion}</version>
+                                    <type>${project.packaging}</type>
+                                </dependency>
+                            </oldVersion>
+                            <newVersion>
+                                <file>
+                                    <path>${project.build.directory}/${project.artifactId}-${project.version}.${project.packaging}</path>
+                                </file>
+                            </newVersion>
+                            <breakBuildOnBinaryIncompatibleModifications>true</breakBuildOnBinaryIncompatibleModifications>
+                            <parameter>
+                                <onlyModified>true</onlyModified>
+                                <ignoreMissingOldVersion>true</ignoreMissingOldVersion>
+                                <excludes>
+                                    <exclude>*$_*_closure*</exclude>
+                                    <exclude>@groovy.transform.Generated</exclude>
+                                    <exclude>@groovy.transform.Internal</exclude>
+                                </excludes>
+                            </parameter>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>cmp</goal>
+                                </goals>
+                            </execution>
+                        </executions>
                     </plugin>
                 </plugins>
             </build>
