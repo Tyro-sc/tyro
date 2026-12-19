@@ -363,10 +363,8 @@
                             <breakBuildOnBinaryIncompatibleModifications>true</breakBuildOnBinaryIncompatibleModifications>
                             <parameter>
                                 <onlyModified>true</onlyModified>
-                                <ignoreMissingOldVersion>true</ignoreMissingOldVersion>
                                 <excludes>
                                     <exclude>*$_*_closure*</exclude>
-                                    <exclude>@groovy.transform.Generated</exclude>
                                     <exclude>@groovy.transform.Internal</exclude>
                                 </excludes>
                             </parameter>
