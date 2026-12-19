@@ -365,7 +365,6 @@
                                 <onlyModified>true</onlyModified>
                                 <excludes>
                                     <exclude>*$_*_closure*</exclude>
-                                    <exclude>@groovy.transform.Internal</exclude>
                                 </excludes>
                             </parameter>
                         </configuration>
