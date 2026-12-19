@@ -120,7 +120,7 @@ class Component implements MouseSupport, Draggable {
 
     def asType(Class clazz) {
         if (Component.isAssignableFrom(clazz)) {
-            Component c = (Component) clazz.getDeclaredConstructor().newInstance()
+            Component c = (Component) clazz.metaClass.invokeConstructor()
             c.provider = provider
             c.meta = meta
             return c

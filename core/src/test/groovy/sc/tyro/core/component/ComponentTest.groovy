@@ -141,6 +141,7 @@ class ComponentTest {
         Component cmp = new Widget()
 
         cmp as Widget
+        assert (cmp as InnerComponent) instanceof InnerComponent
 
         Exception ex = assertThrows(IllegalStateException, { cmp as BigDecimal })
         assert ex.message == "Unable to assign instance to class java.math.BigDecimal"
@@ -153,4 +154,6 @@ class ComponentTest {
 
         assert metaInfo.toString() == 'id=id, node=node'
     }
+
+    class InnerComponent extends Component {}
 }
