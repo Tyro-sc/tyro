@@ -74,6 +74,10 @@ class ConfigTest {
         Config.scan("sc.tyro.bundle")
 
         assertThat(Config.componentTypes, hasSize(1) as Matcher<? super HashSet>)
+
+        Config.scan()
+
+        assertThat(Config.componentTypes, is(empty()) as Matcher<? super HashSet>)
     }
 
     @Test

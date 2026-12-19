@@ -17,7 +17,6 @@ package sc.tyro.web
 
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
-import io.github.classgraph.ClassGraph
 import org.openqa.selenium.JavascriptExecutor
 import org.openqa.selenium.WebDriver
 import org.openqa.selenium.WebElement
@@ -35,7 +34,6 @@ import java.lang.annotation.Annotation
 import java.lang.reflect.Modifier
 
 import static sc.tyro.core.By.expression
-import static sc.tyro.core.Config.scannedPackages
 import static sc.tyro.core.input.MouseModifiers.*
 import static sc.tyro.web.KeyConverter.convert
 
@@ -46,7 +44,6 @@ import static sc.tyro.web.KeyConverter.convert
 class SeleniumProvider implements Provider {
     private static final Logger LOGGER = LoggerFactory.getLogger(SeleniumProvider)
     private final List<String> registeredScripts = new ArrayList<>()
-    private static Map<Class, List<Class>> cachedComponents = new HashMap<>()
 
     private final WebDriver webDriver
     private final JavascriptExecutor js
@@ -316,31 +313,25 @@ class SeleniumProvider implements Provider {
         }
     }
 
-    private static Map<Class, String> findSelectorsFor(Class clazz) {
-        Map<Class, String> selectors = new HashMap<>()
+    static Map<Class, String> findSelectorsFor(Class clazz) {
+        Map<Class, String> selectors = new LinkedHashMap<>()
+        Set<Class> matchingClasses = new LinkedHashSet<>()
 
-        if (!cachedComponents.get(clazz)) {
-            List<Class> matchingClasses = new ArrayList<>()
-            if (!Modifier.isAbstract(clazz.modifiers)) {
-                matchingClasses.add(clazz)
+        if (!Modifier.isAbstract(clazz.modifiers) && !clazz.isInterface()) {
+            matchingClasses.add(clazz)
+        }
+        Config.componentTypes.each { type ->
+            if (clazz.isAssignableFrom(type) && !Modifier.isAbstract(type.modifiers) && !type.isInterface()) {
+                matchingClasses.add(type)
             }
-            matchingClasses.addAll(
-                    new ClassGraph()
-                            .enableClassInfo()
-                            .whitelistPackages(scannedPackages)
-                            .scan()
-                            .getSubclasses(clazz.name).filter {
-                        !it.isInterface() && !it.isAbstract()
-                    }.loadClasses())
-            cachedComponents.put(clazz, matchingClasses)
         }
 
-        cachedComponents.get(clazz).each {
-            Annotation annotation = it.declaredAnnotations.find { it.annotationType().isAnnotationPresent(Identifier) }
+        matchingClasses.each { type ->
+            Annotation annotation = type.declaredAnnotations.find { it.annotationType().isAnnotationPresent(Identifier) }
             if (annotation == null) {
                 throw new ComponentException("Unable to find any component definition for: " + clazz)
             }
-            selectors.put(it, annotation.value())
+            selectors.put(type, annotation.value())
         }
         selectors
     }
