@@ -15,6 +15,7 @@
  */
 package sc.tyro.bundle.html5.input
 
+import groovy.json.JsonOutput
 import sc.tyro.core.ComponentException
 
 import static sc.tyro.bundle.html5.input.Label.findFor
@@ -28,23 +29,23 @@ import static sc.tyro.core.input.Key.BACK_SPACE
  */
 trait Input implements Validity {
     String placeholder() {
-        provider.eval(id(), "it.prop('placeholder')")
+        provider.eval(id(), "it.placeholder")
     }
 
     boolean empty() {
-        provider.check(id(), "\$.trim(it.val()).length == 0")
+        provider.check(id(), "it.value.trim().length === 0")
     }
 
     boolean readOnly() {
-        provider.check(id(), "it.prop('readonly')")
+        provider.check(id(), "it.readOnly")
     }
 
     boolean required() {
-        provider.check(id(), "it.prop('required')")
+        provider.check(id(), "it.required")
     }
 
     boolean focused() {
-        provider.check(id(), "it.is(':focus')")
+        provider.check(id(), "document.activeElement === it && document.hasFocus()")
     }
 
     void value(Object value) {
@@ -52,7 +53,7 @@ trait Input implements Validity {
             throw new ComponentException("${this.class.simpleName} ${this} is disabled and cannot be filled")
         }
         this.click()
-        provider.runScript("\$('[id=\"${id()}\"]').val('')")
+        provider.runScript("document.getElementById(${JsonOutput.toJson(id())}).value = ''")
         type([String.valueOf(value)])
     }
 
@@ -67,11 +68,11 @@ trait Input implements Validity {
     }
 
     Object value() {
-        provider.eval(id(), "it.val()")
+        provider.eval(id(), "it.value")
     }
 
     Number length() {
-        BigDecimal length = provider.eval(id(), "it.prop('maxlength')") as BigDecimal
+        BigDecimal length = provider.eval(id(), "it.maxLength") as BigDecimal
         if (length.signum() == -1) {
             throw new ComponentException("Not length defined for component ${this.class.simpleName} ${this}")
         }

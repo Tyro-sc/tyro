@@ -26,6 +26,6 @@ import sc.tyro.web.CssIdentifier
 class P extends Paragraph {
     @Override
     String text() {
-        provider.eval(id(), "it.text()")
+        provider.eval(id(), "it.textContent")
     }
 }

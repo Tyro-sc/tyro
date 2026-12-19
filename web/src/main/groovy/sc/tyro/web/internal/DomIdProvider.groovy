@@ -42,25 +42,20 @@ class DomIdProvider implements IdProvider {
 
     @Override
     List<MetaInfo> metaInfos() throws ComponentException {
-        ByExpression jQueryExpression = jQuery(expression)
-        LOGGER.debug("metaInfos - ${jQueryExpression}")
+        LOGGER.debug("metaInfos - ${expression}")
         List<MetaInfo> metaInfos
 
         try {
-            metaInfos = provider.metaInfo(jQueryExpression)
+            metaInfos = provider.metaInfo(expression)
         } catch (RuntimeException e) {
             throw new ComponentException("Component defined by ${expression} not found.", e)
         }
 
         if (singleElement) {
             if (metaInfos.size() == 1) return metaInfos
-            if (metaInfos.size() == 0) throw new ComponentException("Component defined by expression: ${jQueryExpression} not found.")
-            throw new ComponentException("Component defined by expression: ${jQueryExpression} is not unique: got ${metaInfos.size()}")
+            if (metaInfos.size() == 0) throw new ComponentException("Component defined by expression: ${expression} not found.")
+            throw new ComponentException("Component defined by expression: ${expression} is not unique: got ${metaInfos.size()}")
         }
         return metaInfos
-    }
-
-    private static ByExpression jQuery(ByExpression by) {
-        By.expression(by.expression.startsWith('$') ? by.expression : ('$(\'' + by.expression + '\')'))
     }
 }

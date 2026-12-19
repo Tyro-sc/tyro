@@ -27,7 +27,7 @@ import sc.tyro.web.CssIdentifier
 class Tr extends Row {
     @Override
     List<Td> cells() {
-        provider.findAll(Td, By.expression("\$('[id=\"${id()}\"]').find('td')"))
+        provider.findAll(Td, By.expression('[id="' + id() + '"] td'))
     }
 
     @Override
@@ -37,6 +37,6 @@ class Tr extends Row {
 
     @Override
     String title() {
-        provider.eval(id(), "it.find('th:first').text().trim()")
+        provider.eval(id(), "it.querySelector('th')?.textContent.trim() ?? ''")
     }
 }

@@ -15,6 +15,7 @@
  */
 package sc.tyro.bundle.html5.input
 
+import groovy.json.JsonOutput
 import sc.tyro.core.component.field.ColorField
 import sc.tyro.web.CssIdentifier
 
@@ -26,6 +27,6 @@ import sc.tyro.web.CssIdentifier
 class InputTypeColor extends ColorField implements Input {
     @Override
     void value(Object value) {
-        provider.runScript("\$('[id=\"${id()}\"]').val('" + value + "')")
+        provider.runScript("document.getElementById(${JsonOutput.toJson(id())}).value = ${JsonOutput.toJson(String.valueOf(value))}")
     }
 }

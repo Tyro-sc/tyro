@@ -26,6 +26,6 @@ import sc.tyro.web.CssIdentifier
 class H5 extends Heading {
     @Override
     String text() {
-        provider.eval(id(), "it.text()")
+        provider.eval(id(), "it.textContent")
     }
 }

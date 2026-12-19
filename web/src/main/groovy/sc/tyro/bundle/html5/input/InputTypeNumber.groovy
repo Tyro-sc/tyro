@@ -26,7 +26,7 @@ import sc.tyro.web.CssIdentifier
 @CssIdentifier('input[type=number]')
 class InputTypeNumber extends NumberField implements Input {
     Number value() {
-        Object value = provider.eval(id(), "it.val()")
+        Object value = provider.eval(id(), "it.value")
         if (value)
             value as BigDecimal
         else
@@ -35,22 +35,22 @@ class InputTypeNumber extends NumberField implements Input {
 
     @Override
     Number minimum() {
-        provider.eval(id(), "it.prop('min')") as BigDecimal
+        provider.eval(id(), "it.min") as BigDecimal
     }
 
     @Override
     Number maximum() {
-        provider.eval(id(), "it.prop('max')") as BigDecimal
+        provider.eval(id(), "it.max") as BigDecimal
     }
 
     @Override
     Number step() {
-        Object value = provider.eval(id(), "it.prop('step')")
+        Object value = provider.eval(id(), "it.step")
         return  (value) ? value as BigDecimal : 0
     }
 
     @Override
     boolean inRange() {
-        !(provider.check(id(), "it[0].validity.rangeUnderflow") || provider.check(id(), "it[0].validity.rangeOverflow"))
+        !(provider.check(id(), "it.validity.rangeUnderflow") || provider.check(id(), "it.validity.rangeOverflow"))
     }
 }

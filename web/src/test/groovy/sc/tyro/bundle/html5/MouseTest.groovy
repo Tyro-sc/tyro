@@ -200,7 +200,7 @@ class MouseTest {
     @CssIdentifier('div')
     class DropPanel extends Div {
         String title() {
-            provider.eval(id(), "it.find('h1').text()")
+            provider.eval(id(), "it.querySelector('h1').textContent")
         }
     }
 }

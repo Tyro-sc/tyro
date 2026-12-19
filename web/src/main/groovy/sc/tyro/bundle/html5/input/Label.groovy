@@ -24,15 +24,15 @@ import sc.tyro.core.component.Component
  */
 class Label {
     private static final String expr =
-        "function() {" +
-            "   var label = \$('label[for=\"' + it.attr('id') + '\"]');" +
-            "   if (label.length > 0) return label.text().trim();" +
-            "   label = it.prev('label');" +
-            "   if (label.length > 0) return label.text();" +
-            "   var label = it.next('label');" +
-            "   if (label.length > 0) return label.text();" +
-            "   return it.parent().text().trim();" +
-            "}()"
+        "(() => {" +
+            "   const labelsFor = Array.from(document.querySelectorAll('label')).filter(l => l.htmlFor === it.id);" +
+            "   if (labelsFor.length > 0) return labelsFor.map(l => l.textContent).join('').trim();" +
+            "   const prev = it.previousElementSibling;" +
+            "   if (prev && prev.matches('label')) return prev.textContent;" +
+            "   const next = it.nextElementSibling;" +
+            "   if (next && next.matches('label')) return next.textContent;" +
+            "   return it.parentElement ? it.parentElement.textContent.trim() : '';" +
+            "})()"
 
     static String findFor(Component c) {
         Config.provider.eval(c.id(), expr).trim()

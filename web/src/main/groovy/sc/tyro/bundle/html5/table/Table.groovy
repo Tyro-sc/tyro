@@ -27,7 +27,7 @@ import sc.tyro.web.CssIdentifier
 class Table extends DataGrid {
     @Override
     List<Th> columns() {
-        provider.findAll(Th, By.expression('[id="' + id() + '"] thead tr:last th'))
+        provider.findAll(Th, By.expression('[id="' + id() + '"] > thead > tr:last-of-type > th'))
     }
 
     @Override

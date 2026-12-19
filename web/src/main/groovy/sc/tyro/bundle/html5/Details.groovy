@@ -28,7 +28,7 @@ import sc.tyro.web.CssIdentifier
 class Details extends Component implements TextSupport {
     @Override
     String text() {
-        provider.eval(id(), "it.contents().filter(function() { return this.nodeType == 3; }).text().trim()")
+        provider.eval(id(), "Array.from(it.childNodes).filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent).join('').trim()")
     }
 
     Summary summary() {

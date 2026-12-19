@@ -202,7 +202,7 @@ class FactoryTest {
 
         Field invalid = $('#invalid') as InputTypePassword
         exception = assertThrows(ComponentException, { invalid.visible() })
-        assertThat(exception.message, equalTo("Component defined by expression: \$('#invalid') not found."))
+        assertThat(exception.message, equalTo("Component defined by expression: #invalid not found."))
         println exception.message
     }
 }

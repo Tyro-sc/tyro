@@ -42,18 +42,18 @@ import static sc.tyro.web.TyroWebTestExtension.BASE_URL
 class SeleniumProviderTest {
 
     @Test
-    @DisplayName("Should add jquery if missing")
-    void jquery() {
-        // Page with jquery missing
+    @DisplayName("Should evaluate pure DOM expressions without jQuery")
+    void evaluateWithoutJQuery() {
+        // Page without jquery
         visit BASE_URL + 'popup.html'
 
-        assert 'Joe' == Config.provider.eval(null, "\$('#last_name').val('Joe').val()")
+        assert 'Joe' == Config.provider.eval(null, "(() => { const el = document.getElementById('last_name'); el.value = 'Joe'; return el.value; })()")
     }
 
     @Test
     @DisplayName("Should be able to register scripts")
     void registerScripts() {
-        // Page with jquery missing
+        // Page without jquery
         visit BASE_URL + 'popup.html'
 
         InputTypeText field = $('[id="first.name"]') as InputTypeText
@@ -64,9 +64,9 @@ class SeleniumProviderTest {
 
         // Register scripts who:
         // 1 - show the first name_blur message
-        // 2 - set an email in email field
-        Config.provider.registerScripts("function A_test() { \$('#firstname_blur').show()  }; A_test()")
-        Config.provider.registerScripts("function B_test() { \$('[id=\"first.name\"]').val('Joe') }; B_test()")
+        // 2 - set a value in first.name field
+        Config.provider.registerScripts("function A_test() { const el = document.getElementById('firstname_blur'); if (el) el.style.display = 'block'; }; A_test()")
+        Config.provider.registerScripts("function B_test() { const el = document.getElementById('first.name'); if (el) el.value = 'Joe'; }; B_test()")
 
         visit BASE_URL + 'popup.html'
 

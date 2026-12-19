@@ -28,11 +28,11 @@ import sc.tyro.web.CssIdentifier
 class Progress extends Component implements MaximumSupport, ValueSupport {
     @Override
     Object maximum() {
-        provider.eval(id(), "it.prop('max')") as BigDecimal
+        provider.eval(id(), "it.max") as BigDecimal
     }
 
     @Override
     Object value() {
-        provider.eval(id(), "it.prop('value')") as BigDecimal
+        provider.eval(id(), "it.value") as BigDecimal
     }
 }

@@ -25,6 +25,6 @@ import sc.tyro.web.CssIdentifier
 @CssIdentifier('input[type=tel]')
 class InputTypeTel extends PhoneField implements Input {
     String getPattern() {
-        provider.eval(id(), "it.prop('pattern')")
+        provider.eval(id(), "it.pattern")
     }
 }

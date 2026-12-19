@@ -26,7 +26,7 @@ import sc.tyro.web.CssIdentifier
 @CssIdentifier('li')
 class Li extends Item {
     String value() {
-        provider.eval(id(), 'it.text().trim()')
+        provider.eval(id(), 'it.textContent.trim()')
     }
 
     boolean selected() {

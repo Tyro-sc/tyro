@@ -26,6 +26,6 @@ import sc.tyro.web.CssIdentifier
 class Img extends Image {
     @Override
     String reference() {
-        provider.eval(id(), "it.prop('src')")
+        provider.eval(id(), "it.src")
     }
 }

@@ -26,17 +26,17 @@ import sc.tyro.web.CssIdentifier
 class Option extends Item {
     @Override
     boolean selected() {
-        provider.check(id(), "!!it.prop('selected')")
+        provider.check(id(), "Boolean(it.selected)")
     }
 
     @Override
     Object value() {
-        provider.eval(id(), "it.text().trim().length > 0 ? it.text().trim() : (it.attr('label') && it.attr('label').length > 0 ? it.attr('label') : '')")
+        provider.eval(id(), "it.textContent.trim().length > 0 ? it.textContent.trim() : (it.getAttribute('label') || '')")
     }
 
     @Override
     boolean enabled() {
-        !provider.check(id(), "el.is(':disabled') || el.attr('disabled') != undefined || el.closest('select').is(':disabled')")
+        !provider.check(id(), "it.matches(':disabled') || it.hasAttribute('disabled') || Boolean(it.closest('select')?.matches(':disabled'))")
     }
 
     @Override

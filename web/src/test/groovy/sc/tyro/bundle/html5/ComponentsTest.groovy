@@ -339,7 +339,7 @@ class ComponentsTest {
     @Test
     @DisplayName("Should have expected behaviours for hr")
     void hr() {
-        Hr hr = $('hr:first') as Hr
+        Hr hr = $('hr:first-of-type') as Hr
 
         assert hr.visible()
     }
@@ -461,7 +461,7 @@ class ComponentsTest {
     class Message extends Panel {
         @Override
         String title() {
-            provider.eval(id(), "it.text()")
+            provider.eval(id(), "it.textContent")
         }
     }
 }
