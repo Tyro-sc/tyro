@@ -85,6 +85,12 @@ class Matchers {
 
     static Matcher<CollapseSupport> collapsed() { new CollapsedMatcher() }
 
+    static Matcher<LevelSupport> low() { new LowMatcher() }
+
+    static Matcher<LevelSupport> high() { new HighMatcher() }
+
+    static Matcher<LevelSupport> optimum() { new OptimumMatcher() }
+
     // Properties
     static Matcher<LabelSupport> label(String label) { new LabelMatcher(label) }
 

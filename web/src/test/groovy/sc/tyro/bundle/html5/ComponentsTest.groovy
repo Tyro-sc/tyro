@@ -457,6 +457,39 @@ class ComponentsTest {
         assert kraken.checked()
     }
 
+    @Test
+    @DisplayName("Should have expected behaviours for meter")
+    void meter() {
+        assert Meter in Gauge
+
+        Gauge battery = gauge('Battery')
+        battery.should {
+            have label('Battery')
+            have value(20)
+            be low
+        }
+        assert !battery.high()
+        assert !battery.optimum()
+
+        Meter fuel = $('#meter_high_optimum') as Meter
+        fuel.should {
+            have label('Fuel')
+            have value(85)
+            be high
+            be optimum
+        }
+        assert !fuel.low()
+
+        Meter temperature = $('#meter_middle_optimum') as Meter
+        temperature.should {
+            have label('Temperature')
+            have value(21)
+            be optimum
+        }
+        assert !temperature.low()
+        assert !temperature.high()
+    }
+
     @CssIdentifier('div')
     class Message extends Panel {
         @Override

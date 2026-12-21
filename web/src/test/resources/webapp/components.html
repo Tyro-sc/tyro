@@ -126,6 +126,14 @@
 <label for="text_area_field">TextArea</label>
 <textarea id="text_area_field" rows="4" cols="50" maxlength="140">Text area</textarea>
 
+<br/>
+<label for="file_field">File</label>
+<input type="file" id="file_field" accept=".txt,.jpg">
+
+<br/>
+<label for="multi_file_field">Files</label>
+<input type="file" id="multi_file_field" multiple>
+
 <hr/>
 
 <h1>DropDown</h1>
@@ -412,6 +420,18 @@
 <p>You can use <abbr title="Cascading Style Sheets">CSS</abbr> to style your HTML.</p>
 
 <cite><a href="https://www.george-orwell.org/1984/0.html">Nineteen Eighty-Four</a></cite>
+
+<br/>
+<label for="meter_low">Battery</label>
+<meter id="meter_low" min="0" max="100" low="30" high="70" optimum="90" value="20">20%</meter>
+
+<br/>
+<label for="meter_high_optimum">Fuel</label>
+<meter id="meter_high_optimum" min="0" max="100" low="30" high="70" optimum="90" value="85">85%</meter>
+
+<br/>
+<label for="meter_middle_optimum">Temperature</label>
+<meter id="meter_middle_optimum" min="0" max="40" low="18" high="24" optimum="21" value="21">21°C</meter>
 
 <script type="text/javascript">
     $('#form').on('submit', function (e) {
