@@ -151,6 +151,11 @@ class SeleniumProvider implements Provider {
         action.build().perform()
     }
 
+    void sendKeys(Component component, CharSequence... keys) {
+        WebElement element = webDriver.findElement(org.openqa.selenium.By.id(component.id()))
+        element.sendKeys(keys)
+    }
+
     @Override
     void open(String url) {
         webDriver.get(url)

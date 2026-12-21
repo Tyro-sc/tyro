@@ -292,4 +292,42 @@ class InputFieldTest {
         week.value('2016-W32')
         week.should { have value('2016-W32') }
     }
+
+    @Test
+    @DisplayName("Should have expected behaviours for FileField")
+    void fileField() {
+        assert InputTypeFile in FileField
+        assert InputTypeFile in Input
+
+        InputTypeFile fileField = $('#file_field') as InputTypeFile
+        assert fileField.label() == 'File'
+        assert fileField.accept() == '.txt,.jpg'
+        assert !fileField.multiple()
+        assert fileField.empty()
+        assert fileField.files().empty
+
+        File tempFile1 = File.createTempFile('tyro-file-1-', '.txt')
+        File tempFile2 = File.createTempFile('tyro-file-2-', '.txt')
+        tempFile1.deleteOnExit()
+        tempFile2.deleteOnExit()
+
+        fileField.value(tempFile1)
+        assert !fileField.empty()
+        assert fileField.value().toString().endsWith(tempFile1.name)
+        assert fileField.files() == [tempFile1.name]
+
+        fileField.clear()
+        assert fileField.empty()
+        assert fileField.files().empty
+
+        InputTypeFile multiFileField = $('#multi_file_field') as InputTypeFile
+        assert multiFileField.label() == 'Files'
+        assert multiFileField.multiple()
+
+        multiFileField.value([tempFile1, tempFile2])
+        assert multiFileField.files() == [tempFile1.name, tempFile2.name]
+
+        multiFileField.clear()
+        assert multiFileField.empty()
+    }
 }
