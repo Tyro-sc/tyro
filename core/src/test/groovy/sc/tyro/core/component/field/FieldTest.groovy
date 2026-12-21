@@ -51,6 +51,8 @@ class FieldTest {
 
         assert EmailField in Field
 
+        assert FileField in Field
+
         assert MonthField in Field
 
         assert NumberField in Field

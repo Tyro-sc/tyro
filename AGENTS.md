@@ -25,6 +25,12 @@ Multi-module Maven project (`sc.tyro:tyro`):
   - `sc.tyro.bundle.html5.*`: Concrete HTML5 component implementations annotated with `@CssIdentifier`.
   - **Do not use `ClassGraph` directly in `tyro-web`**; `SeleniumProvider` resolves component selectors from `Config.componentTypes`.
 
+## Functional UI Modeling Guidelines
+
+- **Business & user-facing value first:** Only model UI elements, states, properties, and actions that a real user can see, interact with, or assert on in functional UI tests. Do **not** implement non-visual or purely technical HTML elements with no business value (e.g. `input[type=hidden]`, `<head>`, `<meta>`, `<link>`, `<script>`, `<style>`, `<template>`, `<slot>`).
+- **UI domain abstractions over raw HTML:** Model structural HTML sub-elements under their parent UI abstraction rather than as standalone components (for example, `<caption>`, `<thead>`, `<tbody>`, `<tfoot>`, `<colgroup>`, `<col>` belong under the `DataGrid` / `Table` umbrella).
+- **Documentation sync:** When adding, renaming, or changing HTML5 components, states, properties, or actions in `tyro-web`, keep `src/docs/asciidoc/html5-core.adoc` in `Tyro-sc/documentation` up to date.
+
 ## Tech Stack & Compatibility Rules
 
 - **Java:** Targets **Java 17** (`maven.compiler.source=17`; CI runs Liberica JDK 17). Do **not** upgrade dependencies to versions requiring Java 21/25+ (for example, ClassGraph `6.x` targets Java 25 — stay on `5.x`).
@@ -35,6 +41,7 @@ Multi-module Maven project (`sc.tyro:tyro`):
 ## Codebase Gotchas
 
 - **Apache 2.0 license headers:** Every new `.groovy` file (main and test) must include the standard Apache 2.0 license header; `license-maven-plugin` enforces this during the build.
+- **Explicit Groovy assertions:** Always use `assert`, Hamcrest `assertThat`, or `should { ... }` in tests — bare `==` expressions in Groovy do not fail tests.
 - **Groovy non-static inner classes:** `Component.asType(Class)` uses `clazz.metaClass.invokeConstructor()` rather than Java's `getDeclaredConstructor().newInstance()`, because tests and user code define domain components as non-static Groovy inner classes.
 - **Hamcrest `TypeSafeMatcher` type erasure:** Generic `PropertyMatcher<S>` subclasses must pass the concrete `Class<S>` to `super(expectedType)` so Hamcrest's runtime type check does not erase to `Object`.
 - **Stateless matchers:** Matchers are retried by `Wait.waitUntil` and may be reused across components — keep expectations immutable (defensive copy) and do not cache per-component evaluation results across calls.

@@ -87,6 +87,9 @@ class Tyro {
     static Class collapsed = CollapsedMatcher
     static Class on = SwitchedOnMatcher
     static Class off = SwitchedOffMatcher
+    static Class low = LowMatcher
+    static Class high = HighMatcher
+    static Class optimum = OptimumMatcher
 
     /**
      * Properties
@@ -302,6 +305,8 @@ class Tyro {
     static Panel panel(String title, Component parent = null) { findByTitle(title, Panel, parent) }
 
     static Link link(String text, Component parent = null) { findByText(text, Link, parent) }
+
+    static Gauge gauge(String label, Component parent = null) { findByLabel(label, Gauge, parent) }
 
     static void waitUntil(Closure c, Matcher what, Duration duration = null) { Wait.waitUntil(c, what, duration) }
 

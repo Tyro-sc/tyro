@@ -59,6 +59,12 @@ class SeleniumProviderSelectorTest {
         Map<Class, String> divSelectors = SeleniumProvider.findSelectorsFor(Div)
         assertThat(divSelectors, hasEntry(Div, 'div'))
 
+        Map<Class, String> fileSelectors = SeleniumProvider.findSelectorsFor(sc.tyro.core.component.field.FileField)
+        assertThat(fileSelectors, hasEntry(sc.tyro.bundle.html5.input.InputTypeFile, 'input[type=file]'))
+
+        Map<Class, String> gaugeSelectors = SeleniumProvider.findSelectorsFor(sc.tyro.core.component.Gauge)
+        assertThat(gaugeSelectors, hasEntry(sc.tyro.bundle.html5.Meter, 'meter'))
+
         Config.scan()
         assertThat(SeleniumProvider.findSelectorsFor(sc.tyro.core.component.Button), is(anEmptyMap()))
     }
