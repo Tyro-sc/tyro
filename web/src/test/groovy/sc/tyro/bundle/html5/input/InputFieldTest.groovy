@@ -316,9 +316,20 @@ class InputFieldTest {
         assert fileField.value().toString().endsWith(tempFile1.name)
         assert fileField.files() == [tempFile1.name]
 
+        sc.tyro.core.Config.provider.runScript("""
+            window.__fileClearEvents = [];
+            const el = document.getElementById('file_field');
+            el.addEventListener('input', () => window.__fileClearEvents.push('input'));
+            el.addEventListener('change', () => window.__fileClearEvents.push('change'));
+        """)
         fileField.clear()
         assert fileField.empty()
         assert fileField.files().empty
+        assert sc.tyro.core.Config.provider.getJson('window.__fileClearEvents') == ['input', 'change']
+
+        // Clearing an already-empty file input should not fire redundant events
+        fileField.clear()
+        assert sc.tyro.core.Config.provider.getJson('window.__fileClearEvents') == ['input', 'change']
 
         InputTypeFile multiFileField = $('#multi_file_field') as InputTypeFile
         assert multiFileField.label() == 'Files'

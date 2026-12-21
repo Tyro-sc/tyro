@@ -21,6 +21,9 @@ import org.openqa.selenium.JavascriptExecutor
 import org.openqa.selenium.WebDriver
 import org.openqa.selenium.WebElement
 import org.openqa.selenium.interactions.Actions
+import org.openqa.selenium.remote.LocalFileDetector
+import org.openqa.selenium.remote.RemoteWebDriver
+import org.openqa.selenium.remote.RemoteWebElement
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import sc.tyro.core.*
@@ -153,6 +156,9 @@ class SeleniumProvider implements Provider {
 
     void sendKeys(Component component, CharSequence... keys) {
         WebElement element = webDriver.findElement(org.openqa.selenium.By.id(component.id()))
+        if (webDriver.class == RemoteWebDriver && element instanceof RemoteWebElement) {
+            ((RemoteWebElement) element).setFileDetector(new LocalFileDetector())
+        }
         element.sendKeys(keys)
     }
 

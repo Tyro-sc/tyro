@@ -433,6 +433,14 @@
 <label for="meter_middle_optimum">Temperature</label>
 <meter id="meter_middle_optimum" min="0" max="40" low="18" high="24" optimum="21" value="21">21°C</meter>
 
+<br/>
+<label for="meter_high_boundary">Score</label>
+<meter id="meter_high_boundary" min="0" max="100" low="30" high="70" optimum="90" value="70">70%</meter>
+
+<br/>
+<label for="meter_low_boundary">Disk</label>
+<meter id="meter_low_boundary" min="0" max="100" low="30" high="70" optimum="10" value="30">30%</meter>
+
 <script type="text/javascript">
     $('#form').on('submit', function (e) {
         e.preventDefault();

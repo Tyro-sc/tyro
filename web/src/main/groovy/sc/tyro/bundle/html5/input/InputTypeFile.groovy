@@ -54,7 +54,17 @@ class InputTypeFile extends FileField implements Input {
         if (!this.enabled()) {
             throw new ComponentException("${this.class.simpleName} ${this} is disabled and cannot be cleared")
         }
-        provider.runScript("document.getElementById(${JsonOutput.toJson(id())}).value = ''")
+        provider.runScript("""
+            (() => {
+                const el = document.getElementById(${JsonOutput.toJson(id())});
+                const hadSelection = el.value !== '' || (el.files && el.files.length > 0);
+                el.value = '';
+                if (hadSelection) {
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            })();
+        """)
     }
 
     String accept() {

@@ -48,6 +48,6 @@ class Meter extends Gauge {
 
     @Override
     boolean optimum() {
-        provider.check(id(), "(() => { if (it.optimum < it.low) return it.value < it.low; if (it.optimum > it.high) return it.value > it.high; return it.value >= it.low && it.value <= it.high; })()")
+        provider.check(id(), "(() => { if (it.optimum < it.low) return it.value <= it.low; if (it.optimum > it.high) return it.value >= it.high; return it.value >= it.low && it.value <= it.high; })()")
     }
 }

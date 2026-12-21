@@ -488,6 +488,22 @@ class ComponentsTest {
         }
         assert !temperature.low()
         assert !temperature.high()
+
+        Meter score = $('#meter_high_boundary') as Meter
+        score.should {
+            have value(70)
+            be optimum
+        }
+        assert !score.low()
+        assert !score.high()
+
+        Meter disk = $('#meter_low_boundary') as Meter
+        disk.should {
+            have value(30)
+            be optimum
+        }
+        assert !disk.low()
+        assert !disk.high()
     }
 
     @CssIdentifier('div')
