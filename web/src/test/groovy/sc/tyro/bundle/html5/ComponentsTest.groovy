@@ -373,13 +373,17 @@ class ComponentsTest {
     @Test
     @DisplayName("Should have expected behaviours for progress")
     void progress() {
+        assert Progress in ProgressBar
         assert Progress in MaximumSupport
         assert Progress in ValueSupport
 
-        Progress progress = $('progress') as Progress
+        ProgressBar progress = progressBar('Download')
 
-        assert progress.maximum() == 100
-        assert progress.value() == 70
+        progress.should {
+            have label('Download')
+            have maximum(100)
+            have value(70)
+        }
     }
 
     @Test
