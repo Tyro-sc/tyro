@@ -36,7 +36,7 @@ Multi-module Maven project (`sc.tyro:tyro`):
 - **Java:** Targets **Java 17** (`maven.compiler.source=17`; CI runs Liberica JDK 17). Do **not** upgrade dependencies to versions requiring Java 21/25+ (for example, ClassGraph `6.x` targets Java 25 — stay on `5.x`).
 - **Groovy:** `6.0.1` (`org.apache.groovy:*`), compiled with `gmavenplus-plugin` (invokedynamic enabled).
 - **Selenium:** `4.55.0` (scoped to `tyro-web`).
-- **Testing & Quality:** JUnit 5, Hamcrest, Mockito, Javalin + WebDriverManager (Dockerized Chrome/Firefox in `tyro-web` integration tests), JaCoCo (configured in parent `pom.xml`), CodeNarc, and `license-maven-plugin`.
+- **Testing & Quality:** JUnit 6, Hamcrest, Mockito, Javalin + WebDriverManager (Dockerized Chrome/Firefox in `tyro-web` integration tests), JaCoCo (configured in parent `pom.xml`), CodeNarc, and `license-maven-plugin`.
 
 ## Codebase Gotchas
 
