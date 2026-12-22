@@ -56,5 +56,9 @@ class SelectedItemMatcherTest {
 
         error = assertThrows(AssertionError, { assertThat(cmp, has(selectedItem(item_2))) })
         assertThat(error.message, is('\nExpected: has selected item "item_2_value"\n     but: has selected item "item_1_value"'))
+
+        when(item_1.selected()).thenReturn(false)
+        error = assertThrows(AssertionError, { assertThat(cmp, has(selectedItem('item_1_value'))) })
+        assertThat(error.message, is('\nExpected: has selected item "item_1_value"\n     but: has selected item null'))
     }
 }

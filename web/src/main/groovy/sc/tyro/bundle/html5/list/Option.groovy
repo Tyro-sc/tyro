@@ -15,7 +15,10 @@
  */
 package sc.tyro.bundle.html5.list
 
+import groovy.json.JsonOutput
+import sc.tyro.core.component.ComboBox
 import sc.tyro.core.component.Item
+import sc.tyro.core.support.CustomSelectable
 import sc.tyro.web.CssIdentifier
 
 /**
@@ -23,15 +26,29 @@ import sc.tyro.web.CssIdentifier
  * @since 1.0.0
  */
 @CssIdentifier('option')
-class Option extends Item {
+class Option extends Item implements CustomSelectable {
+    ComboBox ownerComboBox
+
+    @Override
+    boolean selectSelf() {
+        if (ownerComboBox != null) {
+            ownerComboBox.select(this)
+            return true
+        }
+        return false
+    }
+
     @Override
     boolean selected() {
-        provider.check(id(), "Boolean(it.selected)")
+        if (ownerComboBox != null) {
+            return provider.check(id(), "(() => { const optVal = it.value || ''; if (!optVal) return false; const inp = document.getElementById(${JsonOutput.toJson(ownerComboBox.id())}); return Boolean(inp && inp.value === optVal); })()")
+        }
+        provider.check(id(), "(() => { const dl = it.closest('datalist'); if (!dl) return Boolean(it.selected); const optVal = it.value || ''; if (!optVal) return false; return Array.from(document.querySelectorAll('input[list]')).some(inp => inp.list === dl && inp.value === optVal); })()")
     }
 
     @Override
     Object value() {
-        provider.eval(id(), "it.textContent.trim().length > 0 ? it.textContent.trim() : (it.getAttribute('label') || '')")
+        provider.eval(id(), "it.closest('datalist') ? (it.value || '') : (it.textContent.trim().length > 0 ? it.textContent.trim() : (it.getAttribute('label') || ''))")
     }
 
     @Override

@@ -224,6 +224,9 @@ class Tyro {
             if (item.selected()) {
                 throw new ComponentException("${item.class.simpleName} ${item} is already selected and cannot be selected")
             }
+            if (item instanceof CustomSelectable && ((CustomSelectable) item).selectSelf()) {
+                return
+            }
             withOsModifierClickOn(item)
         }
     }
@@ -310,6 +313,8 @@ class Tyro {
 
     static ProgressBar progressBar(String label, Component parent = null) { findByLabel(label, ProgressBar, parent) }
 
+    static ComboBox comboBox(String label, Component parent = null) { findByLabel(label, ComboBox, parent) }
+
     static void waitUntil(Closure c, Matcher what, Duration duration = null) { Wait.waitUntil(c, what, duration) }
 
     static void waitUntil(Closure c, Duration duration = null) { Wait.waitUntil(c, duration) }
@@ -332,10 +337,18 @@ class Tyro {
 
     static <T extends Component> T findByLabel(String label, Class<T> clazz, Component parent) {
         boolean hasPlaceholderSupport = PlaceholderSupport.isAssignableFrom(clazz)
-        Set<T> components = provider.findAll(superClassOf(clazz))
+        List<T> matched = provider.findAll(superClassOf(clazz))
                 .findAll {
                     (LabelSupport.isAssignableFrom(clazz) ? it.label() == label : false) || (hasPlaceholderSupport ? it.placeholder() == label : false)
-                }.toSet()
+                }
+        Map<String, T> byId = new LinkedHashMap<>()
+        matched.each { T c ->
+            T existing = byId.get(c.id())
+            if (existing == null || (!clazz.isAssignableFrom(existing.class) && clazz.isAssignableFrom(c.class))) {
+                byId.put(c.id(), c)
+            }
+        }
+        Set<T> components = new LinkedHashSet<>(byId.values())
         if (parent != null) {
             components = components.findAll { provider.contains(parent, it) }
         }

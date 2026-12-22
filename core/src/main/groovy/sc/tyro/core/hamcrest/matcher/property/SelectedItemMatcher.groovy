@@ -39,7 +39,7 @@ class SelectedItemMatcher extends PropertyMatcher<ItemSupport> {
     @Override
     protected boolean matchesSafely(ItemSupport component) {
         if (value) {
-            return component.items().find { item -> item.selected() }.value() == value
+            return component.items().find { item -> item.selected() }?.value() == value
         }
         component.items().find { item -> item.selected() } == item
     }
@@ -51,6 +51,6 @@ class SelectedItemMatcher extends PropertyMatcher<ItemSupport> {
 
     @Override
     protected void describeMismatchSafely(ItemSupport component, Description mismatchDescription) {
-        mismatchDescription.appendText('has selected item ').appendValue(component.items().find { item -> item.selected() }.value())
+        mismatchDescription.appendText('has selected item ').appendValue(component.items().find { item -> item.selected() }?.value())
     }
 }
