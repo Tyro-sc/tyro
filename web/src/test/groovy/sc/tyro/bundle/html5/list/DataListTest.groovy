@@ -103,12 +103,32 @@ class DataListTest {
 
         // input[type=search][list] resolves as ComboBox via comboBox() factory
         ComboBox searchFlavors = comboBox('Search flavor')
-        searchFlavors.select('Coconut')
+        select(searchFlavors.item('Coconut'))
         searchFlavors.should {
             have value('Coconut')
             have selectedItem('Coconut')
         }
         assert flavors.items().every { !it.selected() }
         clear searchFlavors
+
+        // Read-only ComboBox rejects select() without erasing its current value
+        ComboBox readOnlyComboBox = $('#readonly_combobox') as DataList
+        readOnlyComboBox.should {
+            be readOnly
+            have value('Chocolate')
+        }
+        assertThrows(ComponentException, { readOnlyComboBox.select('Mint') })
+        readOnlyComboBox.should { have value('Chocolate') }
+
+        // Non-ASCII datalist ID (CSS.escape) and empty-value option must not report selected when empty
+        ComboBox dessert = comboBox('Dessert')
+        assert dessert.items().every { !it.selected() }
+        dessert.select('Brûlée')
+        dessert.should {
+            have value('Brûlée')
+            have selectedItem('Brûlée')
+        }
+        clear dessert
+        assert dessert.items().every { !it.selected() }
     }
 }

@@ -41,12 +41,18 @@ abstract class ComboBox extends Field implements ItemSupport, Selectable {
             throw new ComponentException("${this.class.simpleName} ${this} only supports selecting a single item")
         }
         Item item = items[0]
+        if (item == null) {
+            throw new ComponentException("Cannot select null item on ${this.class.simpleName} ${this}")
+        }
         Item contained = this.items().find { it.is(item) || (it.id() != null && it.id() == item.id()) }
         if (contained == null) {
             throw new ComponentException("${item.class.simpleName} ${item} is not contained by ${this.class.simpleName} ${this}")
         }
         if (!contained.enabled()) {
             throw new ComponentException("${contained.class.simpleName} ${contained} is disabled and cannot be selected")
+        }
+        if (readOnly()) {
+            throw new ComponentException("${this.class.simpleName} ${this} is read-only and cannot be selected")
         }
         value(contained.value())
     }

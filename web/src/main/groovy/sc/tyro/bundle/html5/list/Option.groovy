@@ -16,6 +16,7 @@
 package sc.tyro.bundle.html5.list
 
 import groovy.json.JsonOutput
+import sc.tyro.core.component.ComboBox
 import sc.tyro.core.component.Item
 import sc.tyro.web.CssIdentifier
 
@@ -25,14 +26,19 @@ import sc.tyro.web.CssIdentifier
  */
 @CssIdentifier('option')
 class Option extends Item {
-    String ownerInputId
+    ComboBox ownerComboBox
+
+    @Override
+    ComboBox owner() {
+        ownerComboBox
+    }
 
     @Override
     boolean selected() {
-        if (ownerInputId != null) {
-            return provider.check(id(), "(() => { const inp = document.getElementById(${JsonOutput.toJson(ownerInputId)}); return Boolean(inp && inp.value === (it.value || '')); })()")
+        if (ownerComboBox != null) {
+            return provider.check(id(), "(() => { const optVal = it.value || ''; if (!optVal) return false; const inp = document.getElementById(${JsonOutput.toJson(ownerComboBox.id())}); return Boolean(inp && inp.value === optVal); })()")
         }
-        provider.check(id(), "(() => { const dl = it.closest('datalist'); if (!dl) return Boolean(it.selected); const optVal = it.value || ''; return Array.from(document.querySelectorAll('input[list]')).some(inp => inp.list === dl && inp.value === optVal); })()")
+        provider.check(id(), "(() => { const dl = it.closest('datalist'); if (!dl) return Boolean(it.selected); const optVal = it.value || ''; if (!optVal) return false; return Array.from(document.querySelectorAll('input[list]')).some(inp => inp.list === dl && inp.value === optVal); })()")
     }
 
     @Override

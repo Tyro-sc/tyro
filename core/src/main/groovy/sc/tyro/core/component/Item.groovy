@@ -23,6 +23,8 @@ import sc.tyro.core.support.state.SelectSupport
  * @since 1.0.0
  */
 abstract class Item extends Component implements SelectSupport, ValueSupport {
+    ComboBox owner() { null }
+
     @Override
     boolean equals(o) {
         if (this.is(o)) return true

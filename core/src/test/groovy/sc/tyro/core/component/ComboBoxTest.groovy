@@ -71,7 +71,11 @@ class ComboBoxTest {
         assertThrows(ComponentException, { comboBox.select('Missing') })
         assertThrows(ComponentException, { comboBox.select('Vanilla') })
         assertThrows(ComponentException, { comboBox.select(foreignItem) })
+        assertThrows(ComponentException, { comboBox.select((Item) null) })
         assertThrows(ComponentException, { comboBox.select('Chocolate', 'Vanilla') })
         assertThrows(ComponentException, { comboBox.select(enabledItem, disabledItem) })
+
+        when(comboBox.readOnly()).thenReturn(true)
+        assertThrows(ComponentException, { comboBox.select('Chocolate') })
     }
 }

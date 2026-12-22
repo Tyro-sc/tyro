@@ -15,7 +15,6 @@
  */
 package sc.tyro.bundle.html5.list
 
-import groovy.json.JsonOutput
 import sc.tyro.bundle.html5.input.Input
 import sc.tyro.core.By
 import sc.tyro.core.component.ComboBox
@@ -25,17 +24,16 @@ import sc.tyro.web.CssIdentifier
  * @author David Avenante
  * @since 1.0.0
  */
-@CssIdentifier('input[list]')
+@CssIdentifier('input[list]:not([type]),input[list][type=text],input[list][type=search],input[list][type=email],input[list][type=url],input[list][type=tel]')
 class DataList extends ComboBox implements Input {
     @Override
     List<Option> items() {
-        String listId = provider.eval(id(), "it.list ? window.__tyro.ensureId(it.list) : ''")
-        if (!listId) {
+        String listSelector = provider.eval(id(), "it.list ? '#' + CSS.escape(window.__tyro.ensureId(it.list)) + ' option' : ''")
+        if (!listSelector) {
             return []
         }
-        String inputId = id()
-        List<Option> options = provider.findAll(Option, By.expression("[id=${JsonOutput.toJson(listId)}] option"))
-        options.each { it.ownerInputId = inputId }
+        List<Option> options = provider.findAll(Option, By.expression(listSelector))
+        options.each { it.ownerComboBox = this }
         return options
     }
 
