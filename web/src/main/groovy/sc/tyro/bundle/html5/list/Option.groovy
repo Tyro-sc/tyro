@@ -18,6 +18,7 @@ package sc.tyro.bundle.html5.list
 import groovy.json.JsonOutput
 import sc.tyro.core.component.ComboBox
 import sc.tyro.core.component.Item
+import sc.tyro.core.support.CustomSelectable
 import sc.tyro.web.CssIdentifier
 
 /**
@@ -25,12 +26,16 @@ import sc.tyro.web.CssIdentifier
  * @since 1.0.0
  */
 @CssIdentifier('option')
-class Option extends Item {
+class Option extends Item implements CustomSelectable {
     ComboBox ownerComboBox
 
     @Override
-    ComboBox owner() {
-        ownerComboBox
+    boolean selectSelf() {
+        if (ownerComboBox != null) {
+            ownerComboBox.select(this)
+            return true
+        }
+        return false
     }
 
     @Override

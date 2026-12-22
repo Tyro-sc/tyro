@@ -224,12 +224,10 @@ class Tyro {
             if (item.selected()) {
                 throw new ComponentException("${item.class.simpleName} ${item} is already selected and cannot be selected")
             }
-            ComboBox owner = item.owner()
-            if (owner != null) {
-                owner.select(item)
-            } else {
-                withOsModifierClickOn(item)
+            if (item instanceof CustomSelectable && ((CustomSelectable) item).selectSelf()) {
+                return
             }
+            withOsModifierClickOn(item)
         }
     }
 
