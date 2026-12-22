@@ -183,6 +183,21 @@
 </select>
 
 <hr/>
+<h1>ComboBox</h1>
+<label for="flavor_choice">Ice cream flavor</label>
+<input id="flavor_choice" list="ice_cream_flavors" placeholder="Choose a flavor"/>
+<datalist id="ice_cream_flavors">
+    <option value="Chocolate"></option>
+    <option value="Coconut"></option>
+    <option value="Mint"></option>
+    <option value="Strawberry" disabled></option>
+</datalist>
+
+<br/>
+<label for="disabled_combobox">Disabled ComboBox</label>
+<input id="disabled_combobox" list="ice_cream_flavors" disabled/>
+
+<hr/>
 <h1>ListBox</h1>
 
 <label for="empty_multi_select">Empty</label>

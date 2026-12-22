@@ -68,6 +68,9 @@ class SeleniumProviderSelectorTest {
         Map<Class, String> progressBarSelectors = SeleniumProvider.findSelectorsFor(sc.tyro.core.component.ProgressBar)
         assertThat(progressBarSelectors, hasEntry(sc.tyro.bundle.html5.Progress, 'progress'))
 
+        Map<Class, String> comboBoxSelectors = SeleniumProvider.findSelectorsFor(sc.tyro.core.component.ComboBox)
+        assertThat(comboBoxSelectors, hasEntry(sc.tyro.bundle.html5.list.DataList, 'input[list]'))
+
         Config.scan()
         assertThat(SeleniumProvider.findSelectorsFor(sc.tyro.core.component.Button), is(anEmptyMap()))
     }

@@ -310,6 +310,8 @@ class Tyro {
 
     static ProgressBar progressBar(String label, Component parent = null) { findByLabel(label, ProgressBar, parent) }
 
+    static ComboBox comboBox(String label, Component parent = null) { findByLabel(label, ComboBox, parent) }
+
     static void waitUntil(Closure c, Matcher what, Duration duration = null) { Wait.waitUntil(c, what, duration) }
 
     static void waitUntil(Closure c, Duration duration = null) { Wait.waitUntil(c, duration) }

@@ -19,10 +19,7 @@ TODO
 
 <area>
 <audio>
-<img>
 <map>
 <track>
 <video>
-
-<datalist>
 

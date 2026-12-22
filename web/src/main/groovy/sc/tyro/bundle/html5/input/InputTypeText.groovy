@@ -22,5 +22,5 @@ import sc.tyro.web.CssIdentifier
  * @author David Avenante
  * @since 1.0.0
  */
-@CssIdentifier('input:not([type]),input[type=text]')
+@CssIdentifier('input:not([type]):not([list]),input[type=text]:not([list])')
 class InputTypeText extends TextField implements Input {}

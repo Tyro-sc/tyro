@@ -1,0 +1,94 @@
+/*
+ * Copyright © 2021 Ovea (d.avenante@gmail.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package sc.tyro.bundle.html5.list
+
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import sc.tyro.core.ComponentException
+import sc.tyro.core.component.ComboBox
+import sc.tyro.web.TyroWebTestExtension
+
+import static org.junit.jupiter.api.Assertions.assertThrows
+import static sc.tyro.core.Tyro.*
+import static sc.tyro.web.TyroWebTestExtension.BASE_URL
+
+/**
+ * @author David Avenante
+ * @since 1.0.0
+ */
+@ExtendWith(TyroWebTestExtension)
+@DisplayName("DataList Tests")
+class DataListTest {
+    @BeforeAll
+    static void before() {
+        visit BASE_URL + 'components.html'
+    }
+
+    @Test
+    @DisplayName("Should have expected behaviours for DataList ComboBox")
+    void dataList() {
+        assert DataList in ComboBox
+
+        ComboBox flavors = comboBox('Ice cream flavor')
+
+        flavors.should {
+            have label('Ice cream flavor')
+            have placeholder('Choose a flavor')
+            have 4.items
+            have items('Chocolate', 'Coconut', 'Mint', 'Strawberry')
+            be empty
+            be valid
+        }
+
+        assert flavors.item('Chocolate').value() == 'Chocolate'
+        assert flavors.item('Chocolate').enabled()
+        assert !flavors.item('Strawberry').enabled()
+
+        flavors.select('Chocolate')
+        flavors.should {
+            have value('Chocolate')
+            have selectedItem('Chocolate')
+            be filled
+        }
+
+        flavors.select(flavors.item('Mint'))
+        flavors.should {
+            have value('Mint')
+            have selectedItem('Mint')
+        }
+
+        // Free-text value not in datalist suggestions
+        fill flavors with 'Pistachio'
+        flavors.should {
+            have value('Pistachio')
+            be filled
+        }
+        assert flavors.items().every { !it.selected() }
+
+        clear flavors
+        flavors.should { be empty }
+
+        // Selecting missing or disabled items fails
+        assertThrows(ComponentException, { flavors.select('Unknown') })
+        assertThrows(ComponentException, { flavors.select('Strawberry') })
+
+        ComboBox disabledComboBox = $('#disabled_combobox') as DataList
+        disabledComboBox.should { be disabled }
+        assertThrows(ComponentException, { disabledComboBox.select('Chocolate') })
+    }
+}
