@@ -65,6 +65,9 @@ class SeleniumProviderSelectorTest {
         Map<Class, String> gaugeSelectors = SeleniumProvider.findSelectorsFor(sc.tyro.core.component.Gauge)
         assertThat(gaugeSelectors, hasEntry(sc.tyro.bundle.html5.Meter, 'meter'))
 
+        Map<Class, String> progressBarSelectors = SeleniumProvider.findSelectorsFor(sc.tyro.core.component.ProgressBar)
+        assertThat(progressBarSelectors, hasEntry(sc.tyro.bundle.html5.Progress, 'progress'))
+
         Config.scan()
         assertThat(SeleniumProvider.findSelectorsFor(sc.tyro.core.component.Button), is(anEmptyMap()))
     }

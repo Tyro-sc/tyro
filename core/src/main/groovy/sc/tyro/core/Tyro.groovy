@@ -308,6 +308,8 @@ class Tyro {
 
     static Gauge gauge(String label, Component parent = null) { findByLabel(label, Gauge, parent) }
 
+    static ProgressBar progressBar(String label, Component parent = null) { findByLabel(label, ProgressBar, parent) }
+
     static void waitUntil(Closure c, Matcher what, Duration duration = null) { Wait.waitUntil(c, what, duration) }
 
     static void waitUntil(Closure c, Duration duration = null) { Wait.waitUntil(c, duration) }
