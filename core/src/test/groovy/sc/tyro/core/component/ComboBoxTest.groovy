@@ -44,15 +44,18 @@ class ComboBoxTest {
     @DisplayName("Should select enabled item by value or Item and reject invalid selections")
     void selectItem() {
         Item enabledItem = mock(Item)
+        when(enabledItem.id()).thenReturn('opt_1')
         when(enabledItem.value()).thenReturn('Chocolate')
         when(enabledItem.enabled()).thenReturn(true)
 
         Item disabledItem = mock(Item)
+        when(disabledItem.id()).thenReturn('opt_2')
         when(disabledItem.value()).thenReturn('Vanilla')
         when(disabledItem.enabled()).thenReturn(false)
 
         Item foreignItem = mock(Item)
-        when(foreignItem.value()).thenReturn('Other')
+        when(foreignItem.id()).thenReturn('opt_foreign')
+        when(foreignItem.value()).thenReturn('Vanilla')
         when(foreignItem.enabled()).thenReturn(true)
 
         ComboBox comboBox = mock(ComboBox, CALLS_REAL_METHODS)

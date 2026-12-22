@@ -15,6 +15,7 @@
  */
 package sc.tyro.bundle.html5.list
 
+import groovy.json.JsonOutput
 import sc.tyro.core.component.Item
 import sc.tyro.web.CssIdentifier
 
@@ -24,14 +25,19 @@ import sc.tyro.web.CssIdentifier
  */
 @CssIdentifier('option')
 class Option extends Item {
+    String ownerInputId
+
     @Override
     boolean selected() {
-        provider.check(id(), "(() => { const dl = it.closest('datalist'); if (!dl) return Boolean(it.selected); const optVal = it.textContent.trim().length > 0 ? it.textContent.trim() : (it.getAttribute('label') || it.value || ''); return Array.from(document.querySelectorAll('input[list]')).some(inp => inp.list === dl && inp.value === optVal); })()")
+        if (ownerInputId != null) {
+            return provider.check(id(), "(() => { const inp = document.getElementById(${JsonOutput.toJson(ownerInputId)}); return Boolean(inp && inp.value === (it.value || '')); })()")
+        }
+        provider.check(id(), "(() => { const dl = it.closest('datalist'); if (!dl) return Boolean(it.selected); const optVal = it.value || ''; return Array.from(document.querySelectorAll('input[list]')).some(inp => inp.list === dl && inp.value === optVal); })()")
     }
 
     @Override
     Object value() {
-        provider.eval(id(), "it.textContent.trim().length > 0 ? it.textContent.trim() : (it.getAttribute('label') || it.value || '')")
+        provider.eval(id(), "it.closest('datalist') ? (it.value || '') : (it.textContent.trim().length > 0 ? it.textContent.trim() : (it.getAttribute('label') || ''))")
     }
 
     @Override

@@ -33,7 +33,10 @@ class DataList extends ComboBox implements Input {
         if (!listId) {
             return []
         }
-        provider.findAll(Option, By.expression("[id=${JsonOutput.toJson(listId)}] option"))
+        String inputId = id()
+        List<Option> options = provider.findAll(Option, By.expression("[id=${JsonOutput.toJson(listId)}] option"))
+        options.each { it.ownerInputId = inputId }
+        return options
     }
 
     @Override

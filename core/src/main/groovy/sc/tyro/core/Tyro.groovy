@@ -334,10 +334,18 @@ class Tyro {
 
     static <T extends Component> T findByLabel(String label, Class<T> clazz, Component parent) {
         boolean hasPlaceholderSupport = PlaceholderSupport.isAssignableFrom(clazz)
-        Set<T> components = provider.findAll(superClassOf(clazz))
+        List<T> matched = provider.findAll(superClassOf(clazz))
                 .findAll {
                     (LabelSupport.isAssignableFrom(clazz) ? it.label() == label : false) || (hasPlaceholderSupport ? it.placeholder() == label : false)
-                }.toSet()
+                }
+        Map<String, T> byId = new LinkedHashMap<>()
+        matched.each { T c ->
+            T existing = byId.get(c.id())
+            if (existing == null || (!clazz.isAssignableFrom(existing.class) && clazz.isAssignableFrom(c.class))) {
+                byId.put(c.id(), c)
+            }
+        }
+        Set<T> components = new LinkedHashSet<>(byId.values())
         if (parent != null) {
             components = components.findAll { provider.contains(parent, it) }
         }

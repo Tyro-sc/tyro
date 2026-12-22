@@ -49,21 +49,32 @@ class DataListTest {
         flavors.should {
             have label('Ice cream flavor')
             have placeholder('Choose a flavor')
-            have 4.items
-            have items('Chocolate', 'Coconut', 'Mint', 'Strawberry')
+            have 5.items
+            have items('Chocolate', 'Coconut', 'Mint', 'van', 'Strawberry')
             be empty
             be valid
         }
 
         assert flavors.item('Chocolate').value() == 'Chocolate'
+        assert flavors.item('van').value() == 'van'
         assert flavors.item('Chocolate').enabled()
         assert !flavors.item('Strawberry').enabled()
+
+        ComboBox disabledComboBox = $('#disabled_combobox') as DataList
 
         flavors.select('Chocolate')
         flavors.should {
             have value('Chocolate')
             have selectedItem('Chocolate')
             be filled
+        }
+        // Shared datalist selection must not leak to another input sharing the same datalist
+        assert disabledComboBox.items().every { !it.selected() }
+
+        flavors.select('van')
+        flavors.should {
+            have value('van')
+            have selectedItem('van')
         }
 
         flavors.select(flavors.item('Mint'))
@@ -87,8 +98,17 @@ class DataListTest {
         assertThrows(ComponentException, { flavors.select('Unknown') })
         assertThrows(ComponentException, { flavors.select('Strawberry') })
 
-        ComboBox disabledComboBox = $('#disabled_combobox') as DataList
         disabledComboBox.should { be disabled }
         assertThrows(ComponentException, { disabledComboBox.select('Chocolate') })
+
+        // input[type=search][list] resolves as ComboBox via comboBox() factory
+        ComboBox searchFlavors = comboBox('Search flavor')
+        searchFlavors.select('Coconut')
+        searchFlavors.should {
+            have value('Coconut')
+            have selectedItem('Coconut')
+        }
+        assert flavors.items().every { !it.selected() }
+        clear searchFlavors
     }
 }
