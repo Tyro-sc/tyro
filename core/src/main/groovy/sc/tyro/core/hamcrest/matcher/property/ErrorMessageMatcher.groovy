@@ -15,33 +15,29 @@
  */
 package sc.tyro.core.hamcrest.matcher.property
 
-import org.hamcrest.Description
-import sc.tyro.core.hamcrest.PropertyMatcher
+import org.hamcrest.Matcher
 import sc.tyro.core.support.state.ValiditySupport
 
 /**
  * @author David Avenante
  * @since 1.0.0
  */
-class ErrorMessageMatcher extends PropertyMatcher<ValiditySupport> {
-    private String message
-
+class ErrorMessageMatcher extends StringPropertyMatcher<ValiditySupport> {
     ErrorMessageMatcher(String message) {
-        this.message = message
+        super(ValiditySupport, message)
+    }
+
+    ErrorMessageMatcher(Matcher<? super String> matcher) {
+        super(ValiditySupport, matcher)
     }
 
     @Override
-    protected boolean matchesSafely(ValiditySupport component) {
-        component.errorMessage() == message
+    protected String actualValue(ValiditySupport component) {
+        component.errorMessage()
     }
 
     @Override
-    void describeTo(Description description) {
-        description.appendText('error message ') appendValue(message)
-    }
-
-    @Override
-    protected void describeMismatchSafely(ValiditySupport component, Description mismatchDescription) {
-        mismatchDescription.appendText('has error message ').appendValue(component.errorMessage())
+    protected String propertyName() {
+        'error message'
     }
 }

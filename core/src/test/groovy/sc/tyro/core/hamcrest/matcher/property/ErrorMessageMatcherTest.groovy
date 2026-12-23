@@ -43,5 +43,10 @@ class ErrorMessageMatcherTest {
 
         Error error = assertThrows(AssertionError, { assertThat(cmp, has(errorMessage('Other Message'))) })
         assertThat(error.message, is('\nExpected: has error message "Other Message"\n     but: has error message "Invalid"'))
+
+        assertThat(cmp, has(errorMessage(sc.tyro.core.hamcrest.Matchers.contains('val'))))
+
+        Error matcherError = assertThrows(AssertionError, { assertThat(cmp, has(errorMessage(sc.tyro.core.hamcrest.Matchers.startsWith('Valid')))) })
+        assertThat(matcherError.message, is('\nExpected: has error message a string starting with "Valid"\n     but: has error message "Invalid"'))
     }
 }

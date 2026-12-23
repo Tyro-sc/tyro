@@ -15,33 +15,29 @@
  */
 package sc.tyro.core.hamcrest.matcher.property
 
-import org.hamcrest.Description
-import sc.tyro.core.hamcrest.PropertyMatcher
+import org.hamcrest.Matcher
 import sc.tyro.core.support.property.PlaceholderSupport
 
 /**
  * @author David Avenante
  * @since 1.0.0
  */
-class PlaceholderMatcher extends PropertyMatcher<PlaceholderSupport> {
-    private String placeholder
-
+class PlaceholderMatcher extends StringPropertyMatcher<PlaceholderSupport> {
     PlaceholderMatcher(String placeholder) {
-        this.placeholder = placeholder
+        super(PlaceholderSupport, placeholder)
+    }
+
+    PlaceholderMatcher(Matcher<? super String> matcher) {
+        super(PlaceholderSupport, matcher)
     }
 
     @Override
-    protected boolean matchesSafely(PlaceholderSupport component) {
-        component.placeholder() == placeholder
+    protected String actualValue(PlaceholderSupport component) {
+        component.placeholder()
     }
 
     @Override
-    void describeTo(Description description) {
-        description.appendText('placeholder ').appendValue(placeholder)
-    }
-
-    @Override
-    protected void describeMismatchSafely(PlaceholderSupport component, Description mismatchDescription) {
-        mismatchDescription.appendText('has placeholder ').appendValue(component.placeholder())
+    protected String propertyName() {
+        'placeholder'
     }
 }

@@ -25,7 +25,8 @@ import sc.tyro.core.component.datagrid.Row
 import sc.tyro.core.component.field.RangeField
 import sc.tyro.core.component.field.TextField
 
-import static org.mockito.Mockito.*
+import static org.mockito.Mockito.doReturn
+import static org.mockito.Mockito.spy
 import static sc.tyro.core.Tyro.*
 
 /**
@@ -39,9 +40,17 @@ class PropertyTest {
     void text() {
         Button button = spy(Button)
 
-        doReturn('Text').when(button).text()
+        doReturn('Hi World!').when(button).text()
 
-        button.should { have text('Text') }
+        button.should {
+            have text('Hi World!')
+            have text(startsWith('Hi'))
+            have text(endsWith('World!'))
+            have text(contains('Wor'))
+            have text(matchesRegex('Hi\\s+\\w+!'))
+            have text(matchesRegex(~/(?i)hi world!/))
+            have text(equalToIgnoringCase('hi world!'))
+        }
     }
 
     @Test
@@ -51,7 +60,13 @@ class PropertyTest {
 
         doReturn('Value').when(field).value()
 
-        field.should { have value('Value') }
+        field.should {
+            have value('Value')
+            have value(startsWith('Val'))
+            have value(endsWith('lue'))
+            have value(contains('alu'))
+            have value(equalToIgnoringCase('value'))
+        }
     }
 
     @Test
@@ -61,7 +76,11 @@ class PropertyTest {
 
         doReturn('Message').when(field).errorMessage()
 
-        field.should { have errorMessage('Message') }
+        field.should {
+            have errorMessage('Message')
+            have errorMessage(startsWith('Mes'))
+            have errorMessage(contains('sag'))
+        }
     }
 
     @Test
@@ -81,7 +100,11 @@ class PropertyTest {
 
         doReturn('https://reference').when(link).reference()
 
-        link.should { have reference('https://reference') }
+        link.should {
+            have reference('https://reference')
+            have reference(startsWith('https://'))
+            have reference(endsWith('reference'))
+        }
     }
 
     @Test
@@ -91,11 +114,17 @@ class PropertyTest {
 
         doReturn('Label').when(field).label()
 
-        field.should { have label('Label') }
+        field.should {
+            have label('Label')
+            have label(startsWith('Lab'))
+        }
 
         doReturn('placeholder').when(field).placeholder()
 
-        field.should { have placeholder('placeholder') }
+        field.should {
+            have placeholder('placeholder')
+            have placeholder(contains('holder'))
+        }
     }
 
     @Test
@@ -144,7 +173,10 @@ class PropertyTest {
         doReturn('Row 2').when(row_2).title()
 
         datagrid.should { have rows('Row 1', 'Row 2') }
-        row_1.should { have title('Row 1') }
+        row_1.should {
+            have title('Row 1')
+            have title(startsWith('Row'))
+        }
 
         Cell cell_1 = spy(Cell)
         Cell cell_2 = spy(Cell)

@@ -16,6 +16,7 @@
 package sc.tyro.core.hamcrest.matcher.property
 
 import org.hamcrest.Description
+import org.hamcrest.Matcher
 import sc.tyro.core.hamcrest.PropertyMatcher
 import sc.tyro.core.support.property.ValueSupport
 
@@ -24,20 +25,40 @@ import sc.tyro.core.support.property.ValueSupport
  * @since 1.0.0
  */
 class ValueMatcher extends PropertyMatcher<ValueSupport> {
-    private Object value
+    private final Object value
+    private final Matcher<?> matcher
 
     ValueMatcher(Object value) {
-        this.value = value
+        super(ValueSupport)
+        if (value instanceof Matcher) {
+            this.value = null
+            this.matcher = (Matcher<?>) value
+        } else {
+            this.value = value
+            this.matcher = null
+        }
+    }
+
+    ValueMatcher(Matcher<?> matcher) {
+        super(ValueSupport)
+        this.value = null
+        this.matcher = matcher
     }
 
     @Override
     protected boolean matchesSafely(ValueSupport component) {
-        component.value() == value
+        Object actual = component.value()
+        matcher != null ? matcher.matches(actual) : actual == value
     }
 
     @Override
     void describeTo(Description description) {
-        description.appendText('value ') appendValue(value)
+        description.appendText('value ')
+        if (matcher != null) {
+            description.appendDescriptionOf(matcher)
+        } else {
+            description.appendValue(value)
+        }
     }
 
     @Override

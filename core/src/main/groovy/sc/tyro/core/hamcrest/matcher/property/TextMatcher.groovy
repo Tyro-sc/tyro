@@ -15,33 +15,29 @@
  */
 package sc.tyro.core.hamcrest.matcher.property
 
-import org.hamcrest.Description
-import sc.tyro.core.hamcrest.PropertyMatcher
+import org.hamcrest.Matcher
 import sc.tyro.core.support.property.TextSupport
 
 /**
  * @author David Avenante
  * @since 1.0.0
  */
-class TextMatcher extends PropertyMatcher<TextSupport> {
-    private String text
-
+class TextMatcher extends StringPropertyMatcher<TextSupport> {
     TextMatcher(String text) {
-        this.text = text
+        super(TextSupport, text)
+    }
+
+    TextMatcher(Matcher<? super String> matcher) {
+        super(TextSupport, matcher)
     }
 
     @Override
-    protected boolean matchesSafely(TextSupport component) {
-        component.text() == text
+    protected String actualValue(TextSupport component) {
+        component.text()
     }
 
     @Override
-    void describeTo(Description description) {
-        description.appendText('text ').appendValue(text)
-    }
-
-    @Override
-    protected void describeMismatchSafely(TextSupport component, Description mismatchDescription) {
-        mismatchDescription.appendText('has text ').appendValue(component.text())
+    protected String propertyName() {
+        'text'
     }
 }

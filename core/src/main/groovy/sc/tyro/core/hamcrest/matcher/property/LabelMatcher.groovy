@@ -15,33 +15,29 @@
  */
 package sc.tyro.core.hamcrest.matcher.property
 
-import org.hamcrest.Description
-import sc.tyro.core.hamcrest.PropertyMatcher
+import org.hamcrest.Matcher
 import sc.tyro.core.support.property.LabelSupport
 
 /**
  * @author David Avenante
  * @since 1.0.0
  */
-class LabelMatcher extends PropertyMatcher<LabelSupport> {
-    private String label
-
+class LabelMatcher extends StringPropertyMatcher<LabelSupport> {
     LabelMatcher(String label) {
-        this.label = label
+        super(LabelSupport, label)
+    }
+
+    LabelMatcher(Matcher<? super String> matcher) {
+        super(LabelSupport, matcher)
     }
 
     @Override
-    protected boolean matchesSafely(LabelSupport component) {
-        component.label() == label
+    protected String actualValue(LabelSupport component) {
+        component.label()
     }
 
     @Override
-    void describeTo(Description description) {
-        description.appendText('label ') appendValue(label)
-    }
-
-    @Override
-    protected void describeMismatchSafely(LabelSupport component, Description mismatchDescription) {
-        mismatchDescription.appendText('has label ').appendValue(component.label())
+    protected String propertyName() {
+        'label'
     }
 }

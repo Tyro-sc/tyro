@@ -43,5 +43,10 @@ class TitleMatcherTest {
 
         Error error = assertThrows(AssertionError, { assertThat(cmp, has(Matchers.title('OtherTitle'))) })
         assertThat(error.message, is('\nExpected: has title "OtherTitle"\n     but: has title "MyTitle"'))
+
+        assertThat(cmp, has(Matchers.title(Matchers.startsWith('My'))))
+
+        Error matcherError = assertThrows(AssertionError, { assertThat(cmp, has(Matchers.title(Matchers.endsWith('Other')))) })
+        assertThat(matcherError.message, is('\nExpected: has title a string ending with "Other"\n     but: has title "MyTitle"'))
     }
 }

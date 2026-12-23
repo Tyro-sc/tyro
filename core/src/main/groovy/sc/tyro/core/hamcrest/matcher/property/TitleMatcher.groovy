@@ -15,33 +15,29 @@
  */
 package sc.tyro.core.hamcrest.matcher.property
 
-import org.hamcrest.Description
-import sc.tyro.core.hamcrest.PropertyMatcher
+import org.hamcrest.Matcher
 import sc.tyro.core.support.property.TitleSupport
 
 /**
  * @author David Avenante
  * @since 1.0.0
  */
-class TitleMatcher extends PropertyMatcher<TitleSupport> {
-    private String title
-
+class TitleMatcher extends StringPropertyMatcher<TitleSupport> {
     TitleMatcher(String title) {
-        this.title = title
+        super(TitleSupport, title)
+    }
+
+    TitleMatcher(Matcher<? super String> matcher) {
+        super(TitleSupport, matcher)
     }
 
     @Override
-    protected boolean matchesSafely(TitleSupport component) {
-        component.title() == title
+    protected String actualValue(TitleSupport component) {
+        component.title()
     }
 
     @Override
-    void describeTo(Description description) {
-        description.appendText('title ').appendValue(title)
-    }
-
-    @Override
-    protected void describeMismatchSafely(TitleSupport component, Description mismatchDescription) {
-        mismatchDescription.appendText('has title ').appendValue(component.title())
+    protected String propertyName() {
+        'title'
     }
 }

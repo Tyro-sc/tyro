@@ -43,5 +43,10 @@ class PlaceholderMatcherTest {
 
         Error error = assertThrows(AssertionError, { assertThat(cmp, has(placeholder('OtherPlaceholder'))) })
         assertThat(error.message, is('\nExpected: has placeholder "OtherPlaceholder"\n     but: has placeholder "MyPlaceholder"'))
+
+        assertThat(cmp, has(placeholder(sc.tyro.core.hamcrest.Matchers.contains('Place'))))
+
+        Error matcherError = assertThrows(AssertionError, { assertThat(cmp, has(placeholder(sc.tyro.core.hamcrest.Matchers.endsWith('Other')))) })
+        assertThat(matcherError.message, is('\nExpected: has placeholder a string ending with "Other"\n     but: has placeholder "MyPlaceholder"'))
     }
 }

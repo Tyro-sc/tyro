@@ -20,12 +20,15 @@ import org.junit.jupiter.api.Test
 import sc.tyro.core.support.property.TextSupport
 
 import static org.hamcrest.MatcherAssert.assertThat
+import static org.hamcrest.Matchers.allOf
 import static org.hamcrest.Matchers.is
+import static org.hamcrest.Matchers.not
 import static org.junit.jupiter.api.Assertions.assertThrows
 import static org.mockito.Mockito.mock
 import static org.mockito.Mockito.when
-import static sc.tyro.core.hamcrest.Matchers.has
-import static sc.tyro.core.hamcrest.Matchers.text
+import static sc.tyro.core.hamcrest.Matchers.*
+
+import java.util.regex.Pattern
 
 /**
  * @author David Avenante
@@ -43,5 +46,27 @@ class TextMatcherTest {
 
         Error error = assertThrows(AssertionError, { assertThat(cmp, has(text('OtherText'))) })
         assertThat(error.message, is('\nExpected: has text "OtherText"\n     but: has text "MyText"'))
+    }
+
+    @Test
+    @DisplayName("Should support string matchers on Text")
+    void stringMatchers() {
+        TextSupport cmp = mock(TextSupport)
+        when(cmp.text()).thenReturn('Hi World!')
+
+        assertThat(cmp, has(text(startsWith('Hi'))))
+        assertThat(cmp, has(text(endsWith('World!'))))
+        assertThat(cmp, has(text(contains('Wor'))))
+        assertThat(cmp, has(text(matchesRegex('Hi\\s+\\w+!'))))
+        assertThat(cmp, has(text(matchesRegex(Pattern.compile('hi world!', Pattern.CASE_INSENSITIVE)))))
+        assertThat(cmp, has(text(equalToIgnoringCase('hi world!'))))
+        assertThat(cmp, has(text(allOf(startsWith('Hi'), not(contains('Bye'))))))
+
+        Error error = assertThrows(AssertionError, { assertThat(cmp, has(text(startsWith('Bye')))) })
+        assertThat(error.message, is('\nExpected: has text a string starting with "Bye"\n     but: has text "Hi World!"'))
+
+        when(cmp.text()).thenReturn(null)
+        Error nullError = assertThrows(AssertionError, { assertThat(cmp, has(text(contains('Hi')))) })
+        assertThat(nullError.message, is('\nExpected: has text a string containing "Hi"\n     but: has text null'))
     }
 }
