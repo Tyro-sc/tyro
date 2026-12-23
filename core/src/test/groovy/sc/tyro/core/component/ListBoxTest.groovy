@@ -17,7 +17,6 @@ package sc.tyro.core.component
 
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.params.shadow.com.univocity.parsers.annotations.Validate
 import sc.tyro.core.support.Selectable
 import sc.tyro.core.support.UnSelectable
 import sc.tyro.core.support.property.*
