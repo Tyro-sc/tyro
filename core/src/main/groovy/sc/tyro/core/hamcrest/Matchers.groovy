@@ -27,6 +27,8 @@ import sc.tyro.core.hamcrest.matcher.state.*
 import sc.tyro.core.support.property.*
 import sc.tyro.core.support.state.*
 
+import java.util.regex.Pattern
+
 /**
  * @author David Avenante
  * @since 1.0.0
@@ -94,7 +96,11 @@ class Matchers {
     // Properties
     static Matcher<LabelSupport> label(String label) { new LabelMatcher(label) }
 
+    static Matcher<LabelSupport> label(Matcher<? super String> matcher) { new LabelMatcher(matcher) }
+
     static Matcher<PlaceholderSupport> placeholder(String placeholder) { new PlaceholderMatcher(placeholder) }
+
+    static Matcher<PlaceholderSupport> placeholder(Matcher<? super String> matcher) { new PlaceholderMatcher(matcher) }
 
     static Matcher<MaximumSupport> maximum(Object maximum) { new MaximumMatcher(maximum) }
 
@@ -106,11 +112,19 @@ class Matchers {
 
     static Matcher<TextSupport> text(String text) { new TextMatcher(text) }
 
+    static Matcher<TextSupport> text(Matcher<? super String> matcher) { new TextMatcher(matcher) }
+
     static Matcher<ValueSupport> value(Object value) { new ValueMatcher(value) }
+
+    static Matcher<ValueSupport> value(Matcher<?> matcher) { new ValueMatcher(matcher) }
 
     static Matcher<ReferenceSupport> reference(String source) { new ReferenceMatcher(source) }
 
+    static Matcher<ReferenceSupport> reference(Matcher<? super String> matcher) { new ReferenceMatcher(matcher) }
+
     static Matcher<TitleSupport> title(String title) { new TitleMatcher(title) }
+
+    static Matcher<TitleSupport> title(Matcher<? super String> matcher) { new TitleMatcher(matcher) }
 
     static Matcher<ItemSupport> items(String... items) { new ItemMatcher(items) }
 
@@ -165,4 +179,19 @@ class Matchers {
     static Matcher<CellSupport> cells(Cell... values) { new CellMatcher(values) }
 
     static Matcher<ValiditySupport> errorMessage(String message) { new ErrorMessageMatcher(message) }
+
+    static Matcher<ValiditySupport> errorMessage(Matcher<? super String> matcher) { new ErrorMessageMatcher(matcher) }
+
+    // String matchers
+    static Matcher<String> startsWith(String prefix) { org.hamcrest.Matchers.startsWith(prefix) }
+
+    static Matcher<String> endsWith(String suffix) { org.hamcrest.Matchers.endsWith(suffix) }
+
+    static Matcher<String> contains(String substring) { org.hamcrest.Matchers.containsString(substring) }
+
+    static Matcher<String> matchesRegex(String regex) { org.hamcrest.Matchers.matchesRegex(regex) }
+
+    static Matcher<String> matchesRegex(Pattern pattern) { org.hamcrest.Matchers.matchesRegex(pattern) }
+
+    static Matcher<String> equalToIgnoringCase(String expected) { org.hamcrest.Matchers.equalToIgnoringCase(expected) }
 }

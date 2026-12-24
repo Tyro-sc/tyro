@@ -20,12 +20,12 @@ import org.junit.jupiter.api.Test
 import sc.tyro.core.support.property.ValueSupport
 
 import static org.hamcrest.MatcherAssert.assertThat
+import static org.hamcrest.Matchers.greaterThan
 import static org.hamcrest.Matchers.is
 import static org.junit.jupiter.api.Assertions.assertThrows
 import static org.mockito.Mockito.mock
 import static org.mockito.Mockito.when
-import static sc.tyro.core.hamcrest.Matchers.has
-import static sc.tyro.core.hamcrest.Matchers.value
+import static sc.tyro.core.hamcrest.Matchers.*
 
 /**
  * @author David Avenante
@@ -43,5 +43,26 @@ class ValueMatcherTest {
 
         Error error = assertThrows(AssertionError, { assertThat(cmp, has(value('OtherValue'))) })
         assertThat(error.message, is('\nExpected: has value "OtherValue"\n     but: has value "MyValue"'))
+    }
+
+    @Test
+    @DisplayName("Should support Hamcrest matchers on Value")
+    void hamcrestMatchers() {
+        ValueSupport cmp = mock(ValueSupport)
+        when(cmp.value()).thenReturn('Hi Value')
+
+        assertThat(cmp, has(value(startsWith('Hi'))))
+        assertThat(cmp, has(value(endsWith('Value'))))
+        assertThat(cmp, has(value(contains('Val'))))
+        assertThat(cmp, has(value(equalToIgnoringCase('hi value'))))
+        assertThat(cmp, has(new ValueMatcher((Object) startsWith('Hi'))))
+
+        Error error = assertThrows(AssertionError, { assertThat(cmp, has(value(endsWith('Other')))) })
+        assertThat(error.message, is('\nExpected: has value a string ending with "Other"\n     but: has value "Hi Value"'))
+
+        when(cmp.value()).thenReturn(42)
+        assertThat(cmp, has(value(42)))
+        assertThat(cmp, has(value(greaterThan(10))))
+        assertThrows(AssertionError, { assertThat(cmp, has(value(startsWith('4')))) })
     }
 }

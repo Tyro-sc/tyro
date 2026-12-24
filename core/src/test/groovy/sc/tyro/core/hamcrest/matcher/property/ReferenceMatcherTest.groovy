@@ -43,5 +43,10 @@ class ReferenceMatcherTest {
 
         Error error = assertThrows(AssertionError, { assertThat(cmp, has(Matchers.reference('other-reference'))) })
         assertThat(error.message, is('\nExpected: has reference "other-reference"\n     but: has reference "my-reference"'))
+
+        assertThat(cmp, has(Matchers.reference(Matchers.matchesRegex('my-.*'))))
+
+        Error matcherError = assertThrows(AssertionError, { assertThat(cmp, has(Matchers.reference(Matchers.startsWith('https://')))) })
+        assertThat(matcherError.message, is('\nExpected: has reference a string starting with "https://"\n     but: has reference "my-reference"'))
     }
 }

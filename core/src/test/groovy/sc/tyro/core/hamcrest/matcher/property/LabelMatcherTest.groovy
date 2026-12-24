@@ -43,5 +43,13 @@ class LabelMatcherTest {
 
         Error error = assertThrows(AssertionError, { assertThat(cmp, has(Matchers.label('OtherLabel'))) })
         assertThat(error.message, is('\nExpected: has label "OtherLabel"\n     but: has label "MyLabel"'))
+
+        assertThat(cmp, has(Matchers.label(Matchers.startsWith('My'))))
+        assertThat(cmp, has(Matchers.label(Matchers.endsWith('Label'))))
+        assertThat(cmp, has(Matchers.label(Matchers.contains('Lab'))))
+        assertThat(cmp, has(Matchers.label(Matchers.equalToIgnoringCase('mylabel'))))
+
+        Error matcherError = assertThrows(AssertionError, { assertThat(cmp, has(Matchers.label(Matchers.startsWith('Other')))) })
+        assertThat(matcherError.message, is('\nExpected: has label a string starting with "Other"\n     but: has label "MyLabel"'))
     }
 }
