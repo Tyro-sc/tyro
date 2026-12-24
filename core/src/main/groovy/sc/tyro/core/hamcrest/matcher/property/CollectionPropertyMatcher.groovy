@@ -47,7 +47,16 @@ abstract class CollectionPropertyMatcher<S, E> extends PropertyMatcher<S> {
     @Override
     protected boolean matchesSafely(S component) {
         List<E> actual = actualElements(component)
-        actual.size() == expected.size() && actual.containsAll(expected)
+        if (actual.size() != expected.size()) {
+            return false
+        }
+        List<E> remaining = new ArrayList<>(actual)
+        for (E item : expected) {
+            if (!remaining.remove(item)) {
+                return false
+            }
+        }
+        return true
     }
 
     @Override

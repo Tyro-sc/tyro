@@ -51,6 +51,9 @@ class DescriptionListMatcherTest {
         Error error = assertThrows(AssertionError, { assertThat(dl, has(terms('Order ID'))) })
         assertThat(error.message, is('\nExpected: has term(s) ["Order ID"]\n     but: has term(s) ["Order ID", "Status"]'))
 
+        error = assertThrows(AssertionError, { assertThat(dl, has(terms('Order ID', 'Order ID'))) })
+        assertThat(error.message, is('\nExpected: has term(s) ["Order ID", "Order ID"]\n     but: has term(s) ["Order ID", "Status"]'))
+
         error = assertThrows(AssertionError, { assertThat(dl, has(new TermSizeMatcher(3))) })
         assertThat(error.message, is('\nExpected: has 3 term(s)\n     but: has 2 term(s)'))
     }
@@ -80,5 +83,8 @@ class DescriptionListMatcherTest {
 
         error = assertThrows(AssertionError, { assertThat(dl, has(descriptions('Tags', 'Express'))) })
         assertThat(error.message, is('\nExpected: has description(s) for \'Tags\' ["Express"]\n     but: has description(s) for \'Tags\' ["Express", "Gift"]'))
+
+        error = assertThrows(AssertionError, { assertThat(dl, has(descriptions('Tags', 'Express', 'Express'))) })
+        assertThat(error.message, is('\nExpected: has description(s) for \'Tags\' ["Express", "Express"]\n     but: has description(s) for \'Tags\' ["Express", "Gift"]'))
     }
 }
