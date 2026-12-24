@@ -183,6 +183,16 @@ class Tyro {
 
     static ErrorMessageMatcher errorMessage(Matcher<? super String> matcher) { new ErrorMessageMatcher(matcher) }
 
+    static TermMatcher terms(String... values) { new TermMatcher(values) }
+
+    static TermMatcher terms(DescriptionTerm... terms) { new TermMatcher(terms) }
+
+    static DescriptionMatcher description(String term, String value) { new DescriptionMatcher(term, value) }
+
+    static DescriptionsMatcher descriptions(String term, String... values) { new DescriptionsMatcher(term, values) }
+
+    static DescriptionsMatcher descriptions(String term, DescriptionDetail... details) { new DescriptionsMatcher(term, details) }
+
     /**
      * String matchers
      */

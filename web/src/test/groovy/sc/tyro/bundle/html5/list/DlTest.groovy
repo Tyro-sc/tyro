@@ -47,40 +47,45 @@ class DlTest {
         assert Dd in DescriptionDetail
 
         DescriptionList emptyDl = $('#empty_description_list') as Dl
-        emptyDl.should { be empty }
-        assert emptyDl.terms().empty
+        emptyDl.should {
+            be empty
+            have 0.terms
+        }
         assert emptyDl.descriptions('Order ID').empty
         assert emptyDl.description('Order ID') == null
 
         DescriptionList dl = $('#description_list') as Dl
-        dl.should { be filled }
+        dl.should {
+            be filled
+            have 6.terms
+            have terms('Order ID', 'Tags', 'Color', 'Colour', 'Status', 'Details')
+            have description('Order ID', '#1234')
+            have description('Tags', 'Express')
+            have descriptions('Tags', 'Express', 'Gift')
+            have description('Color', 'Blue')
+            have description('Colour', 'Blue')
+            have description('Status', 'Shipped')
+        }
 
         // Direct and div-wrapped terms only (nested <dl> term must not leak)
-        assert dl.terms()*.text() == ['Order ID', 'Tags', 'Color', 'Colour', 'Status', 'Details']
-        assert dl.term('Order ID').text() == 'Order ID'
+        dl.term('Order ID').should { have text('Order ID') }
         assert dl.term('Inner Term') == null
 
-        // Single dd
+        // Single dd and div-wrapped dd also support component-level should { ... }
         dl.description('Order ID').should { have text('#1234') }
-
-        // Multiple dd for a single dt
-        assert dl.descriptions('Tags')*.text() == ['Express', 'Gift']
-        assert dl.description('Tags').text() == 'Express'
-
-        // Multiple dt sharing a dd
-        assert dl.description('Color').text() == 'Blue'
-        assert dl.description('Colour').text() == 'Blue'
-
-        // div-wrapped dt/dd group
         dl.description('Status').should { have text('Shipped') }
 
         // Unknown term
         assert dl.descriptions('Missing').empty
         assert dl.description('Missing') == null
 
-        // Nested dl works independently
+        // Nested dl works independently with should { ... }
         DescriptionList nested = $('#nested_description_list') as Dl
-        assert nested.terms()*.text() == ['Inner Term']
-        nested.description('Inner Term').should { have text('Inner Detail') }
+        nested.should {
+            be filled
+            have 1.terms
+            have terms('Inner Term')
+            have description('Inner Term', 'Inner Detail')
+        }
     }
 }

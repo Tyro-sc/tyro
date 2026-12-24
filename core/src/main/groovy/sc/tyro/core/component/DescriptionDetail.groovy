@@ -21,4 +21,16 @@ import sc.tyro.core.support.property.TextSupport
  * @author David Avenante
  * @since 1.0.0
  */
-abstract class DescriptionDetail extends Component implements TextSupport {}
+abstract class DescriptionDetail extends Component implements TextSupport {
+    @Override
+    boolean equals(Object o) {
+        if (this.is(o)) return true
+        if (!(o instanceof DescriptionDetail)) return false
+        text() == ((DescriptionDetail) o).text()
+    }
+
+    @Override
+    int hashCode() {
+        Objects.hashCode(text())
+    }
+}
