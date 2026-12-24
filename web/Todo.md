@@ -3,9 +3,6 @@ TODO
 <caption>
 
 <blockquote>
-<dd>
-<dl>
-<dt>
 <figcaption>
 <figure>
 
