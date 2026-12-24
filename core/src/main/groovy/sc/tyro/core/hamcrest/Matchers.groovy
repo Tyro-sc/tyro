@@ -17,6 +17,9 @@ package sc.tyro.core.hamcrest
 
 import org.hamcrest.Matcher
 import sc.tyro.core.component.Component
+import sc.tyro.core.component.DescriptionDetail
+import sc.tyro.core.component.DescriptionList
+import sc.tyro.core.component.DescriptionTerm
 import sc.tyro.core.component.Group
 import sc.tyro.core.component.Item
 import sc.tyro.core.component.datagrid.Cell
@@ -181,6 +184,16 @@ class Matchers {
     static Matcher<ValiditySupport> errorMessage(String message) { new ErrorMessageMatcher(message) }
 
     static Matcher<ValiditySupport> errorMessage(Matcher<? super String> matcher) { new ErrorMessageMatcher(matcher) }
+
+    static Matcher<DescriptionList> terms(String... values) { new TermMatcher(values) }
+
+    static Matcher<DescriptionList> terms(DescriptionTerm... values) { new TermMatcher(values) }
+
+    static Matcher<DescriptionList> description(String term, String value) { new DescriptionMatcher(term, value) }
+
+    static Matcher<DescriptionList> descriptions(String term, String... values) { new DescriptionsMatcher(term, values) }
+
+    static Matcher<DescriptionList> descriptions(String term, DescriptionDetail... values) { new DescriptionsMatcher(term, values) }
 
     // String matchers
     static Matcher<String> startsWith(String prefix) { org.hamcrest.Matchers.startsWith(prefix) }

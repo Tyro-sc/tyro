@@ -140,6 +140,10 @@ class GroovyExtensions {
         new CellSizeMatcher(number)
     }
 
+    static PropertyMatcher getTerms(Integer number) {
+        new TermSizeMatcher(number)
+    }
+
     static void should(Component component, Closure closure) {
         try {
             closure.delegate = component

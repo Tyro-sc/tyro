@@ -71,6 +71,15 @@ class SeleniumProviderSelectorTest {
         Map<Class, String> comboBoxSelectors = SeleniumProvider.findSelectorsFor(sc.tyro.core.component.ComboBox)
         assertThat(comboBoxSelectors, hasEntry(sc.tyro.bundle.html5.list.DataList, 'input[list]:not([type]),input[list][type=text],input[list][type=search],input[list][type=email],input[list][type=url],input[list][type=tel]'))
 
+        Map<Class, String> dlSelectors = SeleniumProvider.findSelectorsFor(sc.tyro.core.component.DescriptionList)
+        assertThat(dlSelectors, hasEntry(sc.tyro.bundle.html5.list.Dl, 'dl'))
+
+        Map<Class, String> dtSelectors = SeleniumProvider.findSelectorsFor(sc.tyro.core.component.DescriptionTerm)
+        assertThat(dtSelectors, hasEntry(sc.tyro.bundle.html5.list.Dt, 'dt'))
+
+        Map<Class, String> ddSelectors = SeleniumProvider.findSelectorsFor(sc.tyro.core.component.DescriptionDetail)
+        assertThat(ddSelectors, hasEntry(sc.tyro.bundle.html5.list.Dd, 'dd'))
+
         Config.scan()
         assertThat(SeleniumProvider.findSelectorsFor(sc.tyro.core.component.Button), is(anEmptyMap()))
     }
