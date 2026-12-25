@@ -136,6 +136,10 @@ class GroovyExtensions {
         new RowSizeMatcher(number)
     }
 
+    static PropertyMatcher getFooterRows(Integer number) {
+        new FooterRowSizeMatcher(number)
+    }
+
     static PropertyMatcher getCells(Integer number) {
         new CellSizeMatcher(number)
     }

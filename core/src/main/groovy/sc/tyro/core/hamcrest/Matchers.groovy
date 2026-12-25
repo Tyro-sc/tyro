@@ -177,6 +177,10 @@ class Matchers {
 
     static Matcher<RowSupport> rows(Row... values) { new RowMatcher(values) }
 
+    static Matcher<FooterSupport> footerRows(String... values) { new FooterRowMatcher(values) }
+
+    static Matcher<FooterSupport> footerRows(Row... values) { new FooterRowMatcher(values) }
+
     static Matcher<CellSupport> cells(String... values) { new CellMatcher(values) }
 
     static Matcher<CellSupport> cells(Cell... values) { new CellMatcher(values) }

@@ -20,6 +20,7 @@ import org.hamcrest.Matcher
 import sc.tyro.core.component.*
 import sc.tyro.core.component.datagrid.Cell
 import sc.tyro.core.component.datagrid.Column
+import sc.tyro.core.component.datagrid.DataGrid
 import sc.tyro.core.component.datagrid.Row
 import sc.tyro.core.component.field.Field
 import sc.tyro.core.hamcrest.matcher.property.*
@@ -120,6 +121,10 @@ class Tyro {
     static RowMatcher rows(String... values) { new RowMatcher(values) }
 
     static RowMatcher rows(Row... rows) { new RowMatcher(rows) }
+
+    static FooterRowMatcher footerRows(String... values) { new FooterRowMatcher(values) }
+
+    static FooterRowMatcher footerRows(Row... rows) { new FooterRowMatcher(rows) }
 
     static CellMatcher cells(String... values) { new CellMatcher(values) }
 
@@ -354,6 +359,8 @@ class Tyro {
     static ProgressBar progressBar(String label, Component parent = null) { findByLabel(label, ProgressBar, parent) }
 
     static ComboBox comboBox(String label, Component parent = null) { findByLabel(label, ComboBox, parent) }
+
+    static DataGrid dataGrid(String title, Component parent = null) { findByTitle(title, DataGrid, parent) }
 
     static void waitUntil(Closure c, Matcher what, Duration duration = null) { Wait.waitUntil(c, what, duration) }
 

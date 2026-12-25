@@ -17,7 +17,9 @@ package sc.tyro.core.component.datagrid
 
 import sc.tyro.core.component.Component
 import sc.tyro.core.support.property.ColumnSupport
+import sc.tyro.core.support.property.FooterSupport
 import sc.tyro.core.support.property.RowSupport
+import sc.tyro.core.support.property.TitleSupport
 import sc.tyro.core.support.state.EmptySupport
 
 /**
@@ -25,4 +27,4 @@ import sc.tyro.core.support.state.EmptySupport
  * @since 1.0.0
  */
 abstract class DataGrid extends Component
-        implements ColumnSupport, RowSupport, EmptySupport {}
+        implements ColumnSupport, RowSupport, FooterSupport, TitleSupport, EmptySupport {}

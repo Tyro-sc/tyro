@@ -1,7 +1,5 @@
 TODO
 
-<caption>
-
 <figcaption>
 <figure>
 

@@ -19,7 +19,10 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import sc.tyro.core.component.Component
 import sc.tyro.core.support.property.ColumnSupport
+import sc.tyro.core.support.property.FooterSupport
 import sc.tyro.core.support.property.RowSupport
+import sc.tyro.core.support.property.TitleSupport
+import sc.tyro.core.support.state.EmptySupport
 
 /**
  * @author David Avenante
@@ -33,5 +36,8 @@ class DataGridTest {
         assert DataGrid in Component
         assert DataGrid in ColumnSupport
         assert DataGrid in RowSupport
+        assert DataGrid in FooterSupport
+        assert DataGrid in TitleSupport
+        assert DataGrid in EmptySupport
     }
 }
