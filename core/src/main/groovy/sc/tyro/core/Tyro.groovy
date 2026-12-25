@@ -92,6 +92,12 @@ class Tyro {
     static Class high = HighMatcher
     static Class optimum = OptimumMatcher
 
+    static ContainMatcher containing(Component... components) { new ContainMatcher(components) }
+
+    static ContainMatcher containing(Collection<? extends Component> components) { new ContainMatcher(components) }
+
+    static <T> Matcher<T> not(Matcher<T> matcher) { org.hamcrest.Matchers.not(matcher) }
+
     /**
      * Properties
      */

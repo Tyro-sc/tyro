@@ -24,26 +24,29 @@ import sc.tyro.core.hamcrest.StateMatcher
  * @since 1.0.0
  */
 class ContainMatcher extends StateMatcher<Component> {
-    private List<Component> components = new ArrayList<>()
-    private Component container
+    private final List<Component> components
 
     ContainMatcher(Component... components) {
-        this.components.addAll(components)
+        this(components ? Arrays.asList(components) : [])
+    }
+
+    ContainMatcher(Collection<? extends Component> components) {
+        super(Component)
+        this.components = components ? Collections.unmodifiableList(new ArrayList<>(components)) : Collections.emptyList()
     }
 
     @Override
     protected boolean matchesSafely(Component container, Description mismatchDescription) {
-        this.container = container
-        List<Component> ret = components.findAll({
-            !container.contains(it)
-        })
-
-        mismatchDescription.appendText("does not contains expected component(s): ${ret.findAll { it }}")
-        ret.empty
+        List<Component> missing = components.findAll { !container.contains(it) }
+        if (missing.empty) {
+            return true
+        }
+        mismatchDescription.appendText("does not contain expected component(s): ${missing}")
+        false
     }
 
     @Override
     void describeTo(Description description) {
-        description.appendText("Component ${container} contains ${components}")
+        description.appendText("containing ${components}")
     }
 }

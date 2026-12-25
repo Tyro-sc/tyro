@@ -176,6 +176,8 @@ class PropertyTest {
         row_1.should {
             have title('Row 1')
             have title(startsWith('Row'))
+            have not(title('Row 2'))
+            have title(not(contains('Other')))
         }
 
         Cell cell_1 = spy(Cell)
