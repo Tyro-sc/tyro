@@ -21,9 +21,8 @@ import sc.tyro.core.By
 import sc.tyro.core.By.ByExpression
 import sc.tyro.core.ComponentException
 import sc.tyro.core.MetaInfo
+import sc.tyro.core.TyroConfig
 import sc.tyro.web.IdProvider
-
-import static sc.tyro.core.Config.provider
 
 /**
  * @author Mathieu Carbou
@@ -46,7 +45,7 @@ class DomIdProvider implements IdProvider {
         List<MetaInfo> metaInfos
 
         try {
-            metaInfos = provider.metaInfo(expression)
+            metaInfos = TyroConfig.current().provider.metaInfo(expression)
         } catch (RuntimeException e) {
             throw new ComponentException("Component defined by ${expression} not found.", e)
         }

@@ -16,14 +16,20 @@
 package sc.tyro.web
 
 import org.openqa.selenium.WebDriver
-import sc.tyro.core.Config
+import sc.tyro.core.Tyro
+import sc.tyro.core.TyroConfig
 import sc.tyro.web.internal.WebIdentifiers
 
 class WebBundle {
-    static void init(WebDriver webDriver) {
-        Config.provider = new SeleniumProvider(webDriver)
-        Config.screenshotProvider = new SeleniumScreenshotProvider(webDriver)
-        Config.identifiers = new WebIdentifiers()
-        Config.scan("sc.tyro.bundle")
+    static TyroConfig init(WebDriver webDriver, @DelegatesTo(value = TyroConfig, strategy = Closure.DELEGATE_FIRST) Closure customizer = null) {
+        Tyro.configure {
+            provider = new SeleniumProvider(webDriver)
+            screenshotProvider = new SeleniumScreenshotProvider(webDriver)
+            identifiers = new WebIdentifiers()
+            scan 'sc.tyro.bundle'
+            if (customizer != null) {
+                apply(customizer)
+            }
+        }
     }
 }

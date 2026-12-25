@@ -17,9 +17,9 @@ package sc.tyro.core.component
 
 import org.hamcrest.Matcher
 import sc.tyro.core.ComponentException
-import sc.tyro.core.Config
 import sc.tyro.core.MetaDataProvider
 import sc.tyro.core.Provider
+import sc.tyro.core.TyroConfig
 import sc.tyro.core.input.DragBuilder
 import sc.tyro.core.input.MouseModifiers
 import sc.tyro.core.support.Draggable
@@ -38,8 +38,8 @@ class Component implements MouseSupport, Draggable {
     protected MetaDataProvider meta
 
     Component() {
-        this.provider = Config.provider
-        this.meta = Config.meta
+        this.provider = TyroConfig.current().provider
+        this.meta = TyroConfig.current().meta
     }
 
     Component(Provider provider, MetaDataProvider meta) {

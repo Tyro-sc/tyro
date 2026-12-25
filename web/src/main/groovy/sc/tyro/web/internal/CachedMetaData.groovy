@@ -18,11 +18,11 @@ package sc.tyro.web.internal
 import sc.tyro.core.ComponentException
 import sc.tyro.core.MetaDataProvider
 import sc.tyro.core.MetaInfo
+import sc.tyro.core.Provider
+import sc.tyro.core.TyroConfig
 import sc.tyro.core.component.Component
 import sc.tyro.web.IdProvider
 
-import static sc.tyro.core.Config.componentTypes
-import static sc.tyro.core.Config.provider
 import static sc.tyro.web.internal.WebIdentifiers.identifyingExpression
 
 /**
@@ -38,9 +38,11 @@ class CachedMetaData implements MetaDataProvider {
         if (!metaInfo) {
             MetaInfo info = idProvider.metaInfos()[0]
             if (c.class != Component) {
+                TyroConfig config = TyroConfig.current()
+                Provider provider = config.provider
                 String identifyingExpr = identifyingExpression(c.class)
                 if (!provider.check(info.id, identifyingExpr)) {
-                    Class<Component> type = componentTypes.find {
+                    Class<Component> type = config.componentTypes.find {
                         provider.check(info.id, identifyingExpression(it))
                     }
                     throw new ComponentException("Expected a ${c.class.simpleName} for component with id '${info.id}', but was: ${type?.simpleName ?: 'unknown'}")

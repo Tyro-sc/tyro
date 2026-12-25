@@ -15,9 +15,7 @@
  */
 package sc.tyro.core
 
-import io.github.classgraph.ClassGraph
 import sc.tyro.core.component.Component
-import sc.tyro.core.provider.NullScreenshotProvider
 import sc.tyro.core.provider.ScreenshotProvider
 
 import java.time.Duration
@@ -25,95 +23,65 @@ import java.time.Duration
 /**
  * @author David Avenante
  * @since 1.0.0
+ * @deprecated Use {@link Tyro#configure(Closure)}, {@link Tyro#withConfig(Closure, Closure)},
+ *             {@link Tyro#config()}, and {@link Tyro#resetConfig()} instead.
  */
+@Deprecated(since = "1.8.0")
 class Config {
-    /**
-     * Change default time to wait for wait for assertions to complete (waitUntil)
-     */
-    static Duration waitUntil = 2.seconds
+    static Duration getWaitUntil() {
+        TyroConfig.current().waitUntil
+    }
 
-    static Provider provider
+    static void setWaitUntil(Duration waitUntil) {
+        TyroConfig.current().waitUntil = waitUntil
+    }
 
-    static ScreenshotProvider screenshotProvider = new NullScreenshotProvider()
+    static Provider getProvider() {
+        TyroConfig.current().provider
+    }
 
-    static MetaDataProvider meta
+    static void setProvider(Provider provider) {
+        TyroConfig.current().provider = provider
+    }
 
-    static Identifiers identifiers
+    static ScreenshotProvider getScreenshotProvider() {
+        TyroConfig.current().screenshotProvider
+    }
 
-    static String[] scannedPackages
+    static void setScreenshotProvider(ScreenshotProvider screenshotProvider) {
+        TyroConfig.current().screenshotProvider = screenshotProvider
+    }
 
-    final static Collection<Class<Component>> componentTypes = new HashSet()
+    static MetaDataProvider getMeta() {
+        TyroConfig.current().meta
+    }
+
+    static void setMeta(MetaDataProvider meta) {
+        TyroConfig.current().meta = meta
+    }
+
+    static Identifiers getIdentifiers() {
+        TyroConfig.current().identifiers
+    }
+
+    static void setIdentifiers(Identifiers identifiers) {
+        TyroConfig.current().identifiers = identifiers
+    }
+
+    static String[] getScannedPackages() {
+        Set<String> packages = TyroConfig.current().scannedPackages
+        packages.empty ? null : (packages as String[])
+    }
+
+    static void setScannedPackages(String[] packageNames) {
+        TyroConfig.current().scannedPackages = packageNames ? Arrays.asList(packageNames) : []
+    }
+
+    static Collection<Class<Component>> getComponentTypes() {
+        TyroConfig.current().componentTypes
+    }
 
     static void scan(String... packageNames) {
-        scannedPackages = packageNames
-        componentTypes.clear()
-        if (!packageNames) {
-            return
-        }
-        Set<ClassLoader> classLoaders = collectClassLoaders()
-        new ClassGraph()
-                .enableClassLoaders(classLoaders as ClassLoader[])
-                .enableNonSystemModules()
-                .enableClassInfo()
-                .acceptPackages(packageNames)
-                .scan()
-                .withCloseable { scanResult ->
-                    componentTypes.addAll(scanResult
-                            .getAllSubclasses(Component)
-                            .filter { !it.isInterface() && !it.isAbstract() }
-                            .collect { loadComponentClass(it.name, classLoaders) }
-                            .findAll { it != null && identifiers.hasIdentifier(it) })
-                }
-    }
-
-    private static Set<ClassLoader> collectClassLoaders() {
-        Set<ClassLoader> classLoaders = new LinkedHashSet<>()
-        Set<ModuleLayer> visitedLayers = new HashSet<>()
-        ClassLoader contextClassLoader = Thread.currentThread().contextClassLoader
-        if (contextClassLoader != null) {
-            classLoaders.add(contextClassLoader)
-        }
-        StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk { stream ->
-            stream.forEach { frame ->
-                Class<?> caller = frame.declaringClass
-                if (caller.classLoader != null) {
-                    classLoaders.add(caller.classLoader)
-                }
-                addModuleLayerLoaders(caller.module?.layer, visitedLayers, classLoaders)
-            }
-        }
-        addModuleLayerLoaders(ModuleLayer.boot(), visitedLayers, classLoaders)
-        if (Config.classLoader != null) {
-            classLoaders.add(Config.classLoader)
-        }
-        return classLoaders
-    }
-
-    private static void addModuleLayerLoaders(ModuleLayer layer, Set<ModuleLayer> visitedLayers, Set<ClassLoader> classLoaders) {
-        if (layer == null || !visitedLayers.add(layer)) {
-            return
-        }
-        layer.modules().each { mod ->
-            if (mod.classLoader != null) {
-                classLoaders.add(mod.classLoader)
-            }
-        }
-        layer.parents().each { parent ->
-            addModuleLayerLoaders(parent, visitedLayers, classLoaders)
-        }
-    }
-
-    private static Class<Component> loadComponentClass(String className, Collection<ClassLoader> classLoaders) {
-        for (ClassLoader loader : classLoaders) {
-            try {
-                Class<?> loaded = Class.forName(className, false, loader)
-                if (Component.isAssignableFrom(loaded)) {
-                    return (Class<Component>) loaded
-                }
-            } catch (ClassNotFoundException ignored) {
-                // Try the next classloader
-            }
-        }
-        return null
+        TyroConfig.current().scan(packageNames)
     }
 }
