@@ -39,6 +39,8 @@ import java.util.regex.Pattern
 class Matchers {
     static <T> Matcher<T> has(Matcher<T> matcher) { new Has(matcher) }
 
+    static <T> Matcher<T> not(Matcher<T> matcher) { org.hamcrest.Matchers.not(matcher) }
+
     // States
     static Matcher<Component> enabled() { new EnabledMatcher() }
 
@@ -84,7 +86,11 @@ class Matchers {
 
     static Matcher<ValiditySupport> invalid() { new InvalidMatcher() }
 
-    static Matcher<Component> contain(Component... components) { new ContainMatcher(components) }
+    static Matcher<Component> containing(Component... components) { new ContainMatcher(components) }
+
+    static Matcher<Component> containing(Collection<? extends Component> components) { new ContainMatcher(components) }
+
+    static Matcher<Component> contain(Component... components) { containing(components) }
 
     static Matcher<CollapseSupport> expanded() { new ExpandedMatcher() }
 
