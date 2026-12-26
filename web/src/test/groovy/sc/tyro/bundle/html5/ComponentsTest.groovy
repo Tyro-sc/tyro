@@ -73,6 +73,14 @@ class ComponentsTest {
         EmailField email = $('#email') as InputTypeEmail
         assert form.contains(email)
         assert !form.contains(button)
+
+        form.should {
+            contain email
+            contain([email])
+            notContain button
+            notContain([button])
+        }
+        waitUntil({ form.contains(email) })
     }
 
     @Test

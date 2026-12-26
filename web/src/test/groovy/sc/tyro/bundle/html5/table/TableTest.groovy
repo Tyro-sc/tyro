@@ -24,8 +24,7 @@ import sc.tyro.core.component.datagrid.Column
 import sc.tyro.core.component.datagrid.DataGrid
 import sc.tyro.web.TyroWebTestExtension
 
-import static sc.tyro.core.Tyro.$
-import static sc.tyro.core.Tyro.visit
+import static sc.tyro.core.Tyro.*
 import static sc.tyro.web.TyroWebTestExtension.BASE_URL
 
 /**
@@ -47,11 +46,15 @@ class TableTest {
 
         Table data_grid = $('#empty_data_grid') as Table
         assert data_grid.empty()
+        assert data_grid.title() == ''
+        assert data_grid.footerRows().empty
 
         data_grid = $('#data_grid') as Table
 
+        assert data_grid.title() == 'DataGrid Caption'
         assert data_grid.columns().size() == 4
         assert data_grid.rows().size() == 4
+        assert data_grid.footerRows().size() == 1
 
         List<Column> columns = data_grid.columns()
 
@@ -69,8 +72,8 @@ class TableTest {
         assert cells[2].value() == 'cell 31'
         assert cells[3].value() == 'cell 41'
 
-        columns[2].cells()[3].value() == 'cell 42'
-        columns[2].cell('cell 42').value() == 'cell 42'
+        assert columns[2].cells()[3].value() == 'cell 42'
+        assert columns[2].cell('cell 42').value() == 'cell 42'
 
         List<Tr> rows = data_grid.rows()
         assert rows[0].cells().size() == 3
@@ -86,8 +89,8 @@ class TableTest {
         assert cells[1].value() == 'cell 22'
         assert cells[2].value() == 'cell 23'
 
-        rows[2].cells()[1].value() == 'cell 32'
-        rows[2].cell('cell 32').value() == 'cell 32'
+        assert rows[2].cells()[1].value() == 'cell 32'
+        assert rows[2].cell('cell 32').value() == 'cell 32'
     }
 
     @Test
@@ -95,10 +98,10 @@ class TableTest {
     void columnByTitle() {
         DataGrid data_grid = $('#data_grid') as Table
 
-        data_grid.column('').title() == ''
-        data_grid.column('Column 1 title').title() == 'Column 1 title'
-        data_grid.column('Column 2 title').title() == 'Column 2 title'
-        data_grid.column('Column 3 title').title() == 'Column 3 title'
+        assert data_grid.column('').title() == ''
+        assert data_grid.column('Column 1 title').title() == 'Column 1 title'
+        assert data_grid.column('Column 2 title').title() == 'Column 2 title'
+        assert data_grid.column('Column 3 title').title() == 'Column 3 title'
     }
 
     @Test
@@ -106,9 +109,35 @@ class TableTest {
     void rowByTitle() {
         DataGrid data_grid = $('#data_grid') as Table
 
-        data_grid.row('Row 1').title() == 'Row 1'
-        data_grid.row('Row 2').title() == 'Row 2'
-        data_grid.row('Row 3').title() == 'Row 3'
-        data_grid.row('Row 4').title() == 'Row 4'
+        assert data_grid.row('Row 1').title() == 'Row 1'
+        assert data_grid.row('Row 2').title() == 'Row 2'
+        assert data_grid.row('Row 3').title() == 'Row 3'
+        assert data_grid.row('Row 4').title() == 'Row 4'
+    }
+
+    @Test
+    @DisplayName("Should find table by caption and access footer rows")
+    void captionAndFooterRows() {
+        DataGrid grid = dataGrid('DataGrid Caption')
+        assert grid.id() == 'data_grid'
+        assert grid.title() == 'DataGrid Caption'
+
+        assert grid.footerRows().size() == 1
+        assert grid.footerRows()[0].title() == 'Total'
+        assert grid.footerRow('Total').title() == 'Total'
+        assert grid.footerRow('Total').cells().collect { it.value() } == ['footer 1', 'footer 2', 'footer 3']
+        assert grid.footerRow('Missing') == null
+
+        grid.should {
+            have title('DataGrid Caption')
+            have 1.footerRows
+            have footerRows('Total')
+        }
+
+        grid.footerRow('Total').should {
+            have title('Total')
+            have 3.cells
+            have cells('footer 1', 'footer 2', 'footer 3')
+        }
     }
 }

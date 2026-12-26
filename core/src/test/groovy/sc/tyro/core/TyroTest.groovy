@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import sc.tyro.core.component.*
+import sc.tyro.core.component.datagrid.DataGrid
 import sc.tyro.core.component.field.Field
 
 import static org.hamcrest.MatcherAssert.assertThat
@@ -404,6 +405,36 @@ class TyroTest {
 
         // Should provide a none available component
         panel("Unavailable").should { be missing }
+    }
+
+    @Test
+    @DisplayName("Should find dataGrid by title")
+    void findDataGridByTitle() {
+        DataGrid grid_1 = spy(DataGrid)
+        doReturn('id1').when(grid_1).id()
+        doReturn('Caption').when(grid_1).title()
+        doReturn(true).when(grid_1).available()
+        DataGrid grid_2 = spy(DataGrid)
+        doReturn('id2').when(grid_2).id()
+        doReturn('!Caption').when(grid_2).title()
+        doReturn(true).when(grid_2).available()
+
+        when(provider.findAll(DataGrid)).thenReturn(List.of(grid_1, grid_2))
+
+        dataGrid("Caption").should { be available }
+
+        // Should fail if more than on match
+        when(grid_2.title()).thenReturn('Caption')
+
+        ComponentException error = assertThrows(ComponentException, { dataGrid("Caption").should { be available } })
+        assertThat(error.message, startsWith("Find 2 Component(s) sc.tyro.core.component.datagrid.DataGrid with title 'Caption'"))
+
+        DataGrid unavailable = spy(DataGrid)
+        doReturn(false).when(unavailable).available()
+        when(provider.find(any(), any(By))).thenReturn(unavailable)
+
+        // Should provide a none available component
+        dataGrid("Unavailable").should { be missing }
     }
 
     @Test

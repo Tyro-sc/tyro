@@ -46,6 +46,22 @@ class Table extends DataGrid {
     }
 
     @Override
+    List<Tr> footerRows() {
+        String selector = provider.eval(id(), "'#' + CSS.escape(it.id) + ' > tfoot > tr'")
+        provider.findAll(Tr, By.expression(selector))
+    }
+
+    @Override
+    Tr footerRow(String title) {
+        footerRows().find { it.title() == title }
+    }
+
+    @Override
+    String title() {
+        provider.eval(id(), "it.caption?.textContent?.trim() ?? ''")
+    }
+
+    @Override
     boolean empty() {
         rows().empty
     }

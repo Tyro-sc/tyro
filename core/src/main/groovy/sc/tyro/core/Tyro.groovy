@@ -20,6 +20,7 @@ import org.hamcrest.Matcher
 import sc.tyro.core.component.*
 import sc.tyro.core.component.datagrid.Cell
 import sc.tyro.core.component.datagrid.Column
+import sc.tyro.core.component.datagrid.DataGrid
 import sc.tyro.core.component.datagrid.Row
 import sc.tyro.core.component.field.Field
 import sc.tyro.core.hamcrest.matcher.property.*
@@ -36,8 +37,6 @@ import java.time.Duration
 import java.util.regex.Pattern
 
 import static sc.tyro.core.By.expression
-import static sc.tyro.core.Config.provider
-import static sc.tyro.core.Config.screenshotProvider
 import static sc.tyro.core.input.Key.COMMAND
 import static sc.tyro.core.input.Key.CTRL
 
@@ -46,16 +45,32 @@ import static sc.tyro.core.input.Key.CTRL
  * @since 1.0.0
  */
 class Tyro {
+    static TyroConfig config() {
+        TyroConfig.current()
+    }
+
+    static TyroConfig configure(@DelegatesTo(value = TyroConfig, strategy = Closure.DELEGATE_FIRST) Closure closure) {
+        TyroConfig.configure(closure)
+    }
+
+    static void resetConfig() {
+        TyroConfig.reset()
+    }
+
+    static <T> T withConfig(@DelegatesTo(value = TyroConfig, strategy = Closure.DELEGATE_FIRST) Closure overrides, Closure<T> action) {
+        TyroConfig.withConfig(overrides, action)
+    }
+
     static Component $(String expression) {
-        provider.find(Component, By.expression(expression))
+        TyroConfig.current().provider.find(Component, By.expression(expression))
     }
 
     static <T extends Component> List<T> $$(String expression, Class<T> clazz = Component) {
-        provider.findAll(clazz, By.expression(expression))
+        TyroConfig.current().provider.findAll(clazz, By.expression(expression))
     }
 
     static <T extends Component> List<T> findAll(Class<T> clazz = Component) {
-        provider.findAll(clazz)
+        TyroConfig.current().provider.findAll(clazz)
     }
 
     static mouse = new Mouse()
@@ -92,6 +107,8 @@ class Tyro {
     static Class high = HighMatcher
     static Class optimum = OptimumMatcher
 
+    static <T> Matcher<T> not(Matcher<T> matcher) { org.hamcrest.Matchers.not(matcher) }
+
     /**
      * Properties
      */
@@ -120,6 +137,10 @@ class Tyro {
     static RowMatcher rows(String... values) { new RowMatcher(values) }
 
     static RowMatcher rows(Row... rows) { new RowMatcher(rows) }
+
+    static FooterRowMatcher footerRows(String... values) { new FooterRowMatcher(values) }
+
+    static FooterRowMatcher footerRows(Row... rows) { new FooterRowMatcher(rows) }
 
     static CellMatcher cells(String... values) { new CellMatcher(values) }
 
@@ -214,7 +235,7 @@ class Tyro {
     static void visit(String uri) { browser().open(uri) }
 
     static void takeScreenshot(String name, Component component = null) {
-        screenshotProvider.takeScreenshot(name, component)
+        TyroConfig.current().screenshotProvider.takeScreenshot(name, component)
     }
 
     static void check(Checkable... items) {
@@ -321,7 +342,7 @@ class Tyro {
     static void type(String text) { type([text]) }
 
     // Generic Component Factory
-    static Browser browser() { new Browser(provider) }
+    static Browser browser() { new Browser(TyroConfig.current().provider) }
 
     static Button button(String text, Component parent = null) { findByText(text, Button, parent) }
 
@@ -355,6 +376,8 @@ class Tyro {
 
     static ComboBox comboBox(String label, Component parent = null) { findByLabel(label, ComboBox, parent) }
 
+    static DataGrid dataGrid(String title, Component parent = null) { findByTitle(title, DataGrid, parent) }
+
     static void waitUntil(Closure c, Matcher what, Duration duration = null) { Wait.waitUntil(c, what, duration) }
 
     static void waitUntil(Closure c, Duration duration = null) { Wait.waitUntil(c, duration) }
@@ -376,8 +399,9 @@ class Tyro {
     }
 
     static <T extends Component> T findByLabel(String label, Class<T> clazz, Component parent) {
+        Provider currentProvider = TyroConfig.current().provider
         boolean hasPlaceholderSupport = PlaceholderSupport.isAssignableFrom(clazz)
-        List<T> matched = provider.findAll(superClassOf(clazz))
+        List<T> matched = currentProvider.findAll(superClassOf(clazz))
                 .findAll {
                     (LabelSupport.isAssignableFrom(clazz) ? it.label() == label : false) || (hasPlaceholderSupport ? it.placeholder() == label : false)
                 }
@@ -390,34 +414,37 @@ class Tyro {
         }
         Set<T> components = new LinkedHashSet<>(byId.values())
         if (parent != null) {
-            components = components.findAll { provider.contains(parent, it) }
+            components = components.findAll { currentProvider.contains(parent, it) }
         }
 
         (T) getComponent(components, clazz, label, "label${hasPlaceholderSupport ? ' or placeholder' : ''}")
     }
 
     static <T extends Component> T findByText(String text, Class<T> clazz, Component parent) {
-        Set<T> components = provider.findAll(superClassOf(clazz)).findAll { (TextSupport.isAssignableFrom(clazz) ? it.text() == text : false) }.toSet()
+        Provider currentProvider = TyroConfig.current().provider
+        Set<T> components = currentProvider.findAll(superClassOf(clazz)).findAll { (TextSupport.isAssignableFrom(clazz) ? it.text() == text : false) }.toSet()
         if (parent != null) {
-            components = components.findAll { provider.contains(parent, it) }
+            components = components.findAll { currentProvider.contains(parent, it) }
         }
 
         (T) getComponent(components, clazz, text, 'text')
     }
 
     static <T extends Component> T findByValue(String value, Class<T> clazz, Component parent) {
-        Set<T> components = provider.findAll(superClassOf(clazz)).findAll { (ValueSupport.isAssignableFrom(clazz) ? it.value() == value : false) }.toSet()
+        Provider currentProvider = TyroConfig.current().provider
+        Set<T> components = currentProvider.findAll(superClassOf(clazz)).findAll { (ValueSupport.isAssignableFrom(clazz) ? it.value() == value : false) }.toSet()
         if (parent != null) {
-            components = components.findAll { provider.contains(parent, it) }
+            components = components.findAll { currentProvider.contains(parent, it) }
         }
 
         (T) getComponent(components, clazz, value, 'value')
     }
 
     static <T extends Component> T findByTitle(String title, Class<T> clazz, Component parent) {
-        Set<T> components = provider.findAll(superClassOf(clazz)).findAll { (TitleSupport.isAssignableFrom(clazz) ? it.title() == title : false) }.toSet()
+        Provider currentProvider = TyroConfig.current().provider
+        Set<T> components = currentProvider.findAll(superClassOf(clazz)).findAll { (TitleSupport.isAssignableFrom(clazz) ? it.title() == title : false) }.toSet()
         if (parent != null) {
-            components = components.findAll { provider.contains(parent, it) }
+            components = components.findAll { currentProvider.contains(parent, it) }
         }
 
         (T) getComponent(components, clazz, title, 'title')
@@ -444,7 +471,8 @@ class Tyro {
         if (assignable.size() > 1) throw new ComponentException(buildMessage("Find " + components.size(), components, clazz, "with " + selector + " '" + value + "'"))
         if (components.size() > 0) throw new ComponentException(buildMessage("Unable to find", components, clazz, "with " + selector + " '" + value + "'"))
 
-        provider.find(Config.componentTypes.find { clazz.isAssignableFrom(it) }, expression("${clazz.name} with ${selector} '${value}'"))
+        TyroConfig currentConfig = TyroConfig.current()
+        currentConfig.provider.find(currentConfig.componentTypes.find { clazz.isAssignableFrom(it) }, expression("${clazz.name} with ${selector} '${value}'"))
     }
 
     // Find the first superclass that extend Component

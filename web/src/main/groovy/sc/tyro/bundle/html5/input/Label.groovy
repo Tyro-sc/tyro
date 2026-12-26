@@ -15,7 +15,7 @@
  */
 package sc.tyro.bundle.html5.input
 
-import sc.tyro.core.Config
+import sc.tyro.core.TyroConfig
 import sc.tyro.core.component.Component
 
 /**
@@ -35,6 +35,6 @@ class Label {
             "})()"
 
     static String findFor(Component c) {
-        Config.provider.eval(c.id(), expr).trim()
+        TyroConfig.current().provider.eval(c.id(), expr).trim()
     }
 }

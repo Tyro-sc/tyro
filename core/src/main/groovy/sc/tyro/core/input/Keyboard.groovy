@@ -15,12 +15,12 @@
  */
 package sc.tyro.core.input
 
-import static sc.tyro.core.Config.provider
+import sc.tyro.core.TyroConfig
 
 /**
  * @author David Avenante
  * @since 1.0.0
  */
 class Keyboard {
-    static void type(Collection<?> keys) { provider.type(keys) }
+    static void type(Collection<?> keys) { TyroConfig.current().provider.type(keys) }
 }

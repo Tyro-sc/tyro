@@ -331,7 +331,7 @@ class SeleniumProvider implements Provider {
         if (!Modifier.isAbstract(clazz.modifiers) && !clazz.isInterface()) {
             matchingClasses.add(clazz)
         }
-        Config.componentTypes.each { type ->
+        TyroConfig.current().componentTypes.each { type ->
             if (clazz.isAssignableFrom(type) && !Modifier.isAbstract(type.modifiers) && !type.isInterface()) {
                 matchingClasses.add(type)
             }

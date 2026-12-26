@@ -15,9 +15,7 @@
  */
 package sc.tyro.core
 
-import org.hamcrest.Matcher
-import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Disabled
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import sc.tyro.bundle.Widget
@@ -30,10 +28,9 @@ import static org.mockito.Mockito.when
 
 @DisplayName("Configuration Tests")
 class ConfigTest {
-    @BeforeAll
-    static void before() {
-        Config.provider = null
-        Config.identifiers = null
+    @BeforeEach
+    void before() {
+        Tyro.resetConfig()
     }
 
     @Test
@@ -65,7 +62,7 @@ class ConfigTest {
     @Test
     @DisplayName("Should add Components")
     void componentTypes() {
-        assertThat(Config.componentTypes, is(empty()) as Matcher<? super HashSet>)
+        assertThat(Config.componentTypes, is(empty()))
 
         Identifiers identifiers = mock(Identifiers)
         when(identifiers.hasIdentifier(Widget)).thenReturn(true)
@@ -73,16 +70,20 @@ class ConfigTest {
 
         Config.scan("sc.tyro.bundle")
 
-        assertThat(Config.componentTypes, hasSize(1) as Matcher<? super HashSet>)
+        assertThat(Config.componentTypes, hasSize(1))
 
         Config.scan()
 
-        assertThat(Config.componentTypes, is(empty()) as Matcher<? super HashSet>)
+        assertThat(Config.componentTypes, is(empty()))
+
+        Config.componentTypes.add(Widget)
+        assertThat(Config.componentTypes, hasSize(1))
+        Config.componentTypes.clear()
+        assertThat(Config.componentTypes, is(empty()))
     }
 
     @Test
-    @DisplayName("Should have NullScreenshot provider has default screenshot provider")
-    @Disabled
+    @DisplayName("Should have NullScreenshot provider as default screenshot provider")
     void screenshotProvider() {
         assertThat(Config.screenshotProvider, instanceOf(NullScreenshotProvider))
     }

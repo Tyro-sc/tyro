@@ -40,19 +40,19 @@ import static org.junit.jupiter.api.Assertions.assertThrows
 class SeleniumProviderSelectorTest {
     @AfterEach
     void cleanup() {
-        Config.componentTypes.clear()
-        Config.scannedPackages = null
-        Config.identifiers = null
+        sc.tyro.core.Tyro.resetConfig()
     }
 
     @Test
-    @DisplayName("Should resolve selectors from Config.componentTypes and reflect rescanning")
+    @DisplayName("Should resolve selectors from TyroConfig.componentTypes and reflect rescanning")
     void resolveSelectorsFromComponentTypes() {
-        Config.identifiers = new WebIdentifiers()
-        Config.scan()
+        sc.tyro.core.Tyro.configure {
+            identifiers = new WebIdentifiers()
+            scan()
+        }
         assertThat(SeleniumProvider.findSelectorsFor(sc.tyro.core.component.Button), is(anEmptyMap()))
 
-        Config.scan('sc.tyro.bundle.html5')
+        sc.tyro.core.Tyro.config().scan('sc.tyro.bundle.html5')
         Map<Class, String> buttonSelectors = SeleniumProvider.findSelectorsFor(sc.tyro.core.component.Button)
         assertThat(buttonSelectors, hasEntry(Button, 'button,input[type=submit],input[type=button],input[type=reset],input[type=image]'))
 
@@ -80,7 +80,7 @@ class SeleniumProviderSelectorTest {
         Map<Class, String> ddSelectors = SeleniumProvider.findSelectorsFor(sc.tyro.core.component.DescriptionDetail)
         assertThat(ddSelectors, hasEntry(sc.tyro.bundle.html5.list.Dd, 'dd'))
 
-        Config.scan()
+        sc.tyro.core.Tyro.config().scan()
         assertThat(SeleniumProvider.findSelectorsFor(sc.tyro.core.component.Button), is(anEmptyMap()))
     }
 

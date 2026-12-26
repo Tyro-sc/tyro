@@ -176,6 +176,8 @@ class PropertyTest {
         row_1.should {
             have title('Row 1')
             have title(startsWith('Row'))
+            have not(title('Row 2'))
+            have title(not(contains('Other')))
         }
 
         Cell cell_1 = spy(Cell)
@@ -189,6 +191,22 @@ class PropertyTest {
         doReturn('Cell 2').when(cell_2).value()
 
         row_1.should { have cells('Cell 1', 'Cell 2') }
+
+        doReturn('Sales Summary').when(datagrid).title()
+        datagrid.should {
+            have title('Sales Summary')
+            have title(startsWith('Sales'))
+        }
+
+        Row footer_1 = spy(Row)
+        doReturn('Total').when(footer_1).title()
+        doReturn([footer_1]).when(datagrid).footerRows()
+
+        datagrid.should {
+            have 1.footerRows
+            have footerRows(footer_1)
+            have footerRows('Total')
+        }
     }
 
     @Test

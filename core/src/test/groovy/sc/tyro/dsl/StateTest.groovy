@@ -230,9 +230,16 @@ class StateTest {
         when(cmp_1.provider.contains(cmp_1, cmp_2)).thenReturn(true)
         when(cmp_1.provider.contains(cmp_1, cmp_3)).thenReturn(false)
 
-        cmp_1.should { contain cmp_2 }
+        cmp_1.should {
+            contain cmp_2
+            contain([cmp_2])
+            notContain cmp_3
+            notContain([cmp_3])
+            notContain cmp_2, cmp_3
+        }
 
         assertThrows(AssertionError, { cmp_1.should { contain cmp_2, cmp_3 } })
+        assertThrows(AssertionError, { cmp_1.should { notContain cmp_2 } })
     }
 
     private abstract class Widget extends Component implements CollapseSupport {}

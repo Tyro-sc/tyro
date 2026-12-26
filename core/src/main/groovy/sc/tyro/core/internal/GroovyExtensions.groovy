@@ -33,6 +33,7 @@ import java.time.Duration
 
 import static java.time.Duration.ofSeconds
 import static org.hamcrest.Matchers.is
+import static org.hamcrest.Matchers.not
 import static sc.tyro.core.Tyro.waitUntil
 import static sc.tyro.core.hamcrest.Matchers.has
 import static sc.tyro.core.input.MouseModifiers.*
@@ -136,6 +137,10 @@ class GroovyExtensions {
         new RowSizeMatcher(number)
     }
 
+    static PropertyMatcher getFooterRows(Integer number) {
+        new FooterRowSizeMatcher(number)
+    }
+
     static PropertyMatcher getCells(Integer number) {
         new CellSizeMatcher(number)
     }
@@ -164,7 +169,23 @@ class GroovyExtensions {
         component.addBlock(new ContainMatcher(components))
     }
 
+    static void contain(Component component, Collection<? extends Component> components) {
+        component.addBlock(new ContainMatcher(components))
+    }
+
+    static void notContain(Component component, Component... components) {
+        component.addBlock(not(new ContainMatcher(components)))
+    }
+
+    static void notContain(Component component, Collection<? extends Component> components) {
+        component.addBlock(not(new ContainMatcher(components)))
+    }
+
     static void have(Component component, PropertyMatcher matcher) {
-        component.addBlock(has((matcher)))
+        component.addBlock(has(matcher))
+    }
+
+    static void have(Component component, Matcher matcher) {
+        component.addBlock(has(matcher))
     }
 }
