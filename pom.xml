@@ -71,8 +71,8 @@
         <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
         <groovydoc-maven-plugin.version>2.1</groovydoc-maven-plugin.version>
         <license-maven-plugin.version>5.1.2</license-maven-plugin.version>
-        <codenarc-maven-plugin>0.22-1</codenarc-maven-plugin>
-        <codenarc.version>3.3.0</codenarc.version>
+        <maven-antrun-plugin.version>3.1.0</maven-antrun-plugin.version>
+        <codenarc.version>4.0.0</codenarc.version>
         <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
         <japicmp-maven-plugin.version>1.0.0</japicmp-maven-plugin.version>
     </properties>
@@ -169,25 +169,44 @@
                 </executions>
             </plugin>
             <plugin>
-                <groupId>org.codehaus.mojo</groupId>
-                <artifactId>codenarc-maven-plugin</artifactId>
-                <version>${codenarc-maven-plugin}</version>
-                <configuration>
-                    <codeNarcVersion>${codenarc.version}</codeNarcVersion>
-                </configuration>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>${maven-antrun-plugin.version}</version>
                 <executions>
                     <execution>
+                        <id>codenarc</id>
                         <phase>prepare-package</phase>
                         <goals>
-                            <goal>codenarc</goal>
+                            <goal>run</goal>
                         </goals>
+                        <configuration>
+                            <target xmlns:if="ant:if">
+                                <available file="${project.basedir}/src/main/groovy" type="dir" property="has.groovy.sources"/>
+                                <sequential if:set="has.groovy.sources">
+                                    <taskdef name="codenarc" classname="org.codenarc.ant.CodeNarcTask" classpathref="maven.plugin.classpath"/>
+                                    <mkdir dir="${project.build.directory}/codenarc"/>
+                                    <codenarc ruleSetFiles="file:${maven.multiModuleProjectDirectory}/codenarc/ruleset.groovy"
+                                              maxPriority1Violations="0"
+                                              maxPriority2Violations="0">
+                                        <fileset dir="${project.basedir}/src/main/groovy">
+                                            <include name="**/*.groovy"/>
+                                        </fileset>
+                                        <report type="console"/>
+                                        <report type="html">
+                                            <option name="outputFile" value="${project.build.directory}/codenarc/report.html"/>
+                                            <option name="title" value="${project.name} CodeNarc Report"/>
+                                        </report>
+                                    </codenarc>
+                                </sequential>
+                            </target>
+                        </configuration>
                     </execution>
                 </executions>
                 <dependencies>
                     <dependency>
-                        <groupId>org.apache.groovy</groupId>
-                        <artifactId>groovy</artifactId>
-                        <version>${groovy.version}</version>
+                        <groupId>org.codenarc</groupId>
+                        <artifactId>CodeNarc</artifactId>
+                        <version>${codenarc.version}</version>
                     </dependency>
                 </dependencies>
             </plugin>
@@ -316,6 +335,12 @@
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-gpg-plugin</artifactId>
                         <version>${maven-gpg-plugin.version}</version>
+                        <configuration>
+                            <gpgArguments>
+                                <arg>--pinentry-mode</arg>
+                                <arg>loopback</arg>
+                            </gpgArguments>
+                        </configuration>
                         <executions>
                             <execution>
                                 <id>sign-artifacts</id>
@@ -333,6 +358,7 @@
                         <extensions>true</extensions>
                         <configuration>
                             <publishingServerId>central</publishingServerId>
+                            <autoPublish>true</autoPublish>
                         </configuration>
                     </plugin>
                 </plugins>
