@@ -1,0 +1,168 @@
+/*
+ * Copyright © 2021 Ovea (d.avenante@gmail.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package sc.tyro.bundle.html5
+
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import sc.tyro.bundle.html5.input.InputTypeFile
+import sc.tyro.bundle.html5.list.DataList
+import sc.tyro.bundle.html5.list.Li
+import sc.tyro.bundle.html5.list.MultiSelect
+import sc.tyro.bundle.html5.list.Option
+import sc.tyro.bundle.html5.list.OptionGroup
+import sc.tyro.core.By
+import sc.tyro.core.ComponentException
+import sc.tyro.core.MetaDataProvider
+import sc.tyro.core.MetaInfo
+import sc.tyro.core.Provider
+import sc.tyro.web.SeleniumProvider
+
+import java.nio.file.Path
+
+import static org.hamcrest.MatcherAssert.assertThat
+import static org.hamcrest.Matchers.*
+import static org.junit.jupiter.api.Assertions.assertThrows
+import static org.mockito.ArgumentMatchers.any
+import static org.mockito.ArgumentMatchers.anyString
+import static org.mockito.ArgumentMatchers.contains
+import static org.mockito.ArgumentMatchers.eq
+import static org.mockito.Mockito.*
+
+/**
+ * Fast unit tests covering edge cases and error paths of HTML5 components.
+ */
+@DisplayName("HTML5 Components Unit Tests")
+class Html5ComponentsUnitTest {
+
+    private static MetaDataProvider metaFor(String id) {
+        MetaDataProvider meta = mock(MetaDataProvider)
+        when(meta.metaInfo(any())).thenReturn(new MetaInfo(id: id, node: 'INPUT'))
+        return meta
+    }
+
+    @Test
+    @DisplayName("Should handle InputTypeFile disabled state, empty/null clearing, Path/String resolution, and non-Selenium provider")
+    void inputTypeFileEdgeCases() {
+        SeleniumProvider sp = mock(SeleniumProvider)
+        InputTypeFile fileInput = new InputTypeFile()
+        fileInput.provider = sp
+        fileInput.meta = metaFor('file-input')
+
+        // Disabled input rejects value() and clear()
+        when(sp.enabled(fileInput)).thenReturn(false)
+        ComponentException disabledFill = assertThrows(ComponentException, { fileInput.value('/tmp/a.txt') })
+        assertThat(disabledFill.message, containsString('is disabled and cannot be filled'))
+
+        ComponentException disabledClear = assertThrows(ComponentException, { fileInput.clear() })
+        assertThat(disabledClear.message, containsString('is disabled and cannot be cleared'))
+
+        // Enabled input: null, empty string, and empty collection delegate to clear()
+        when(sp.enabled(fileInput)).thenReturn(true)
+        fileInput.value(null)
+        fileInput.value('')
+        fileInput.value([])
+        verify(sp, times(3)).runScript(contains("el.value = ''"))
+        verify(sp, never()).sendKeys(any(), any())
+
+        // Path and String resolution
+        Path p = Path.of('sample.txt')
+        fileInput.value(p)
+        verify(sp).sendKeys(fileInput, p.toAbsolutePath().toString())
+
+        fileInput.value('/tmp/direct.txt')
+        verify(sp).sendKeys(fileInput, '/tmp/direct.txt')
+
+        // Non-SeleniumProvider throws ComponentException
+        Provider genericProvider = mock(Provider)
+        when(genericProvider.enabled(fileInput)).thenReturn(true)
+        fileInput.provider = genericProvider
+        ComponentException unsupported = assertThrows(ComponentException, { fileInput.value('/tmp/a.txt') })
+        assertThat(unsupported.message, containsString('does not support file input'))
+    }
+
+    @Test
+    @DisplayName("Should return empty errorMessage on Form and reject missing/unavailable reset or submit buttons")
+    void formEdgeCases() {
+        Provider provider = mock(Provider)
+        Form form = new Form()
+        form.provider = provider
+        form.meta = metaFor('form-1')
+
+        assertThat(form.errorMessage(), is(''))
+
+        when(provider.findAll(eq(Button), any(By))).thenReturn([])
+        assertThrows(ComponentException, { form.reset() })
+        assertThrows(ComponentException, { form.submit() })
+    }
+
+    @Test
+    @DisplayName("Should compute Li hashCode and identity equality")
+    void liEqualityAndHashCode() {
+        Provider provider = mock(Provider)
+        Li li1 = new Li()
+        li1.provider = provider
+        li1.meta = metaFor('li-1')
+
+        Li li2 = new Li()
+        li2.provider = provider
+        li2.meta = metaFor('li-2')
+
+        when(provider.eval('li-1', 'it.textContent.trim()')).thenReturn('First')
+        when(provider.eval('li-2', 'it.textContent.trim()')).thenReturn('First')
+
+        assert li1.equals(li1)
+        assert li1 == li2
+        assert li1.hashCode() == 'First'.hashCode()
+    }
+
+    @Test
+    @DisplayName("Should return empty items when DataList has no associated datalist element")
+    void dataListWithoutListElement() {
+        Provider provider = mock(Provider)
+        DataList dl = new DataList()
+        dl.provider = provider
+        dl.meta = metaFor('dl-1')
+
+        when(provider.eval(eq('dl-1'), anyString())).thenReturn('')
+        assertThat(dl.items(), is(empty()))
+    }
+
+    @Test
+    @DisplayName("Should find group by value and return selectedItems on MultiSelect")
+    void multiSelectGroupAndSelectedItems() {
+        Provider provider = mock(Provider)
+        MultiSelect ms = new MultiSelect()
+        ms.provider = provider
+        ms.meta = metaFor('ms-1')
+
+        OptionGroup group1 = mock(OptionGroup)
+        when(group1.value()).thenReturn('Fruits')
+        OptionGroup group2 = mock(OptionGroup)
+        when(group2.value()).thenReturn('Vegetables')
+        when(provider.findAll(eq(OptionGroup), any(By))).thenReturn([group1, group2])
+
+        assertThat(ms.group('Fruits'), is(group1))
+        assertThat(ms.group('Missing'), is(nullValue()))
+
+        Option opt1 = mock(Option)
+        when(opt1.selected()).thenReturn(true)
+        Option opt2 = mock(Option)
+        when(opt2.selected()).thenReturn(false)
+        when(provider.findAll(eq(Option), any(By))).thenReturn([opt1, opt2])
+
+        assert ms.selectedItems() == [opt1]
+    }
+}

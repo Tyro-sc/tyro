@@ -87,4 +87,17 @@ class ConfigTest {
     void screenshotProvider() {
         assertThat(Config.screenshotProvider, instanceOf(NullScreenshotProvider))
     }
+
+    @Test
+    @DisplayName("Should get and set scannedPackages via legacy Config")
+    void scannedPackages() {
+        assertThat(Config.scannedPackages, is(nullValue()))
+
+        Config.scannedPackages = ['sc.tyro.one', 'sc.tyro.two'] as String[]
+        assertThat(Config.scannedPackages, arrayContaining('sc.tyro.one', 'sc.tyro.two'))
+
+        Config.scannedPackages = null
+        assertThat(Config.scannedPackages, is(nullValue()))
+    }
 }
+

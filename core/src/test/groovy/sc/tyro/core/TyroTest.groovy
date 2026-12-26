@@ -471,4 +471,98 @@ class TyroTest {
         when(provider.contains(parent, panel_3)).thenReturn(true)
         assertThat(panel('Title 2', on(parent)).available(), is(true))
     }
+
+    @Test
+    @DisplayName("Should find gauge, progressBar, comboBox, and typed field by label")
+    void findAdditionalComponentsByLabel() {
+        Gauge gauge_1 = spy(Gauge)
+        doReturn('g1').when(gauge_1).id()
+        doReturn('CPU').when(gauge_1).label()
+        doReturn(true).when(gauge_1).available()
+        when(provider.findAll(Gauge)).thenReturn(List.of(gauge_1))
+        gauge('CPU').should { be available }
+
+        ProgressBar progress_1 = spy(ProgressBar)
+        doReturn('p1').when(progress_1).id()
+        doReturn('Upload').when(progress_1).label()
+        doReturn(true).when(progress_1).available()
+        when(provider.findAll(ProgressBar)).thenReturn(List.of(progress_1))
+        progressBar('Upload').should { be available }
+
+        ComboBox combo_1 = spy(ComboBox)
+        doReturn('c1').when(combo_1).id()
+        doReturn('Flavor').when(combo_1).label()
+        doReturn(true).when(combo_1).available()
+        when(provider.findAll(Field)).thenReturn(List.of(combo_1))
+        comboBox('Flavor').should { be available }
+
+        // Typed field lookup with multi-level superclass hierarchy and duplicate id preferring specific subclass
+        Field genericField = spy(Field)
+        doReturn('dup-id').when(genericField).id()
+        doReturn('Email').when(genericField).label()
+        doReturn(true).when(genericField).available()
+
+        sc.tyro.core.component.field.TextField specificField = spy(sc.tyro.core.component.field.TextField)
+        doReturn('dup-id').when(specificField).id()
+        doReturn('Email').when(specificField).label()
+        doReturn(true).when(specificField).available()
+
+        when(provider.findAll(Field)).thenReturn(List.of(genericField, specificField))
+        assertThat(field('Email', sc.tyro.core.component.field.TextField), is(specificField))
+
+        // When only a non-assignable component matches, throw Unable to find
+        when(provider.findAll(Field)).thenReturn(List.of(genericField))
+        ComponentException mismatch = assertThrows(ComponentException, {
+            field('Email', sc.tyro.core.component.field.TextField)
+        })
+        assertThat(mismatch.message, startsWith("Unable to find Component(s) sc.tyro.core.component.field.TextField with label or placeholder 'Email'"))
+    }
+
+    @Test
+    @DisplayName("Should filter findByLabel, findByText, and findByValue by parent context")
+    void findByLabelTextAndValueWithParent() {
+        Panel parent = spy(Panel)
+        doReturn('parent1').when(parent).id()
+
+        Button b1 = spy(Button)
+        doReturn('b1').when(b1).id()
+        doReturn('Save').when(b1).text()
+        Button b2 = spy(Button)
+        doReturn('b2').when(b2).id()
+        doReturn('Save').when(b2).text()
+        when(provider.findAll(Button)).thenReturn(List.of(b1, b2))
+        when(provider.contains(parent, b2)).thenReturn(true)
+        assertThat(button('Save', on(parent)), is(b2))
+
+        Field f1 = spy(Field)
+        doReturn('f1').when(f1).id()
+        doReturn('Name').when(f1).label()
+        Field f2 = spy(Field)
+        doReturn('f2').when(f2).id()
+        doReturn('Name').when(f2).label()
+        when(provider.findAll(Field)).thenReturn(List.of(f1, f2))
+        when(provider.contains(parent, f2)).thenReturn(true)
+        assertThat(field('Name', on(parent)), is(f2))
+
+        Item i1 = mock(Item)
+        doReturn('Choice').when(i1).value()
+        Item i2 = mock(Item)
+        doReturn('Choice').when(i2).value()
+        when(provider.findAll(Item)).thenReturn(List.of(i1, i2))
+        when(provider.contains(parent, i2)).thenReturn(true)
+        assertThat(item('Choice', on(parent)), is(i2))
+    }
+
+    @Test
+    @DisplayName("Should construct ComponentException with cause and handle NullScreenshotProvider")
+    void exceptionWithCauseAndNullScreenshot() {
+        IllegalStateException cause = new IllegalStateException('root cause')
+        ComponentException ex = new ComponentException('wrapper', cause)
+        assertThat(ex.message, is('wrapper'))
+        assertThat(ex.cause, is(cause))
+
+        Tyro.resetConfig()
+        takeScreenshot('ignored')
+    }
 }
+

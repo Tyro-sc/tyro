@@ -291,4 +291,41 @@ class PropertyTest {
             have visibleItems('Item 1')
         }
     }
+
+    @Test
+    @DisplayName("Should support descriptionList properties and empty should block")
+    void descriptionList() {
+        DescriptionList dl = spy(DescriptionList)
+        DescriptionTerm term1 = spy(DescriptionTerm)
+        DescriptionTerm term2 = spy(DescriptionTerm)
+        doReturn('Coffee').when(term1).text()
+        doReturn('Milk').when(term2).text()
+
+        DescriptionDetail detail1 = spy(DescriptionDetail)
+        DescriptionDetail detail2 = spy(DescriptionDetail)
+        doReturn('Black hot drink').when(detail1).text()
+        doReturn('White cold drink').when(detail2).text()
+
+        doReturn([term1, term2]).when(dl).terms()
+        doReturn(detail1).when(dl).description('Coffee')
+        doReturn([detail1]).when(dl).descriptions('Coffee')
+        doReturn([detail2]).when(dl).descriptions('Milk')
+
+        dl.should {
+            have 2.terms
+            have terms('Coffee', 'Milk')
+            have terms(term1, term2)
+            have description('Coffee', 'Black hot drink')
+            have descriptions('Coffee', 'Black hot drink')
+            have descriptions('Milk', detail2)
+        }
+
+        // Empty should block and explicit PropertyMatcher overload
+        dl.should { }
+        sc.tyro.core.hamcrest.PropertyMatcher pm = terms('Coffee', 'Milk')
+        dl.should {
+            have pm
+        }
+    }
 }
+
