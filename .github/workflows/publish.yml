@@ -22,25 +22,29 @@ jobs:
     name: Validate Release Tag and Version
     runs-on: ubuntu-latest
     outputs:
-      tag: ${{ steps.resolve.outputs.tag }}
+      sha: ${{ steps.checkout.outputs.commit }}
     steps:
       - name: Resolve release tag
         id: resolve
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
-          TAG="${{ github.event.release.tag_name || inputs.tag }}"
           if [ -z "${TAG}" ]; then
             echo "::error::A release tag is required."
             exit 1
           fi
           echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
 
-      - uses: actions/checkout@v7
+      - name: Checkout release tag
+        id: checkout
+        uses: actions/checkout@v7
         with:
           ref: refs/tags/${{ steps.resolve.outputs.tag }}
 
       - name: Verify non-SNAPSHOT version matches release tag
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
         run: |
-          TAG="${{ steps.resolve.outputs.tag }}"
           EXPECTED_VERSION="${TAG#v}"
           POM_VERSION=$(python3 -c '
           import xml.etree.ElementTree as ET
@@ -71,7 +75,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: refs/tags/${{ needs.validate.outputs.tag }}
+          ref: ${{ needs.validate.outputs.sha }}
 
       - uses: actions/setup-java@v6
         with:
@@ -88,7 +92,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: refs/tags/${{ needs.validate.outputs.tag }}
+          ref: ${{ needs.validate.outputs.sha }}
 
       - uses: actions/setup-java@v6
         with:
