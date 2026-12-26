@@ -16,8 +16,10 @@
 package sc.tyro.web
 
 import org.openqa.selenium.WebDriver
+import sc.tyro.core.Provider
 import sc.tyro.core.Tyro
 import sc.tyro.core.TyroConfig
+import sc.tyro.core.component.Component
 import sc.tyro.web.internal.WebIdentifiers
 
 class WebBundle {
@@ -35,5 +37,31 @@ class WebBundle {
                 apply(customizer)
             }
         }
+    }
+
+    static <T> T inFrame(org.codehaus.groovy.runtime.NullObject target, Closure<T> action) {
+        throw new IllegalArgumentException('Frame target must not be null')
+    }
+
+    static <T> T inFrame(String selector, Closure<T> action) {
+        seleniumProvider().inFrame(selector, action)
+    }
+
+    static <T> T inFrame(Component frame, Closure<T> action) {
+        seleniumProvider().inFrame(frame, action)
+    }
+
+    static <T> T inFrame(int index, Closure<T> action) {
+        seleniumProvider().inFrame(index, action)
+    }
+
+    private static SeleniumProvider seleniumProvider() {
+        Provider provider = TyroConfig.current().provider
+        if (!(provider instanceof SeleniumProvider)) {
+            throw new IllegalStateException(
+                    "inFrame requires SeleniumProvider, but current provider is ${provider?.class?.name ?: 'null'}"
+            )
+        }
+        return (SeleniumProvider) provider
     }
 }

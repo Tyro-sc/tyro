@@ -30,6 +30,7 @@ import sc.tyro.core.*
 import sc.tyro.core.component.Component
 import sc.tyro.core.input.Key
 import sc.tyro.core.input.MouseModifiers
+import sc.tyro.core.internal.Wait
 import sc.tyro.web.internal.CachedMetaData
 import sc.tyro.web.internal.DomIdProvider
 
@@ -210,6 +211,65 @@ class SeleniumProvider implements Provider {
     @Override
     void switchToWindow(String id) {
         webDriver.switchTo().window(id)
+    }
+
+    <T> T inFrame(org.codehaus.groovy.runtime.NullObject target, Closure<T> action) {
+        throw new IllegalArgumentException('Frame target must not be null')
+    }
+
+    <T> T inFrame(String selector, Closure<T> action) {
+        if (selector == null || selector.trim().isEmpty()) {
+            throw new IllegalArgumentException('Frame selector must not be null or blank')
+        }
+        if (action == null) {
+            throw new IllegalArgumentException('Frame action closure must not be null')
+        }
+        Component frame = find(Component, expression(selector))
+        return inFrame(frame, action)
+    }
+
+    <T> T inFrame(Component frame, Closure<T> action) {
+        if (frame == null) {
+            throw new IllegalArgumentException('Frame component must not be null')
+        }
+        if (action == null) {
+            throw new IllegalArgumentException('Frame action closure must not be null')
+        }
+        try {
+            Wait.waitUntil({ frame.available() }, null)
+        } catch (AssertionError ignored) {
+            throw new ComponentException('Unable to switch to unavailable frame component')
+        }
+        WebElement element = webDriver.findElement(org.openqa.selenium.By.id(frame.id()))
+        boolean entered = false
+        try {
+            webDriver.switchTo().frame(element)
+            entered = true
+            return action.call()
+        } finally {
+            if (entered) {
+                webDriver.switchTo().parentFrame()
+            }
+        }
+    }
+
+    <T> T inFrame(int index, Closure<T> action) {
+        if (index < 0) {
+            throw new IllegalArgumentException("Frame index must be non-negative: ${index}")
+        }
+        if (action == null) {
+            throw new IllegalArgumentException('Frame action closure must not be null')
+        }
+        boolean entered = false
+        try {
+            webDriver.switchTo().frame(index)
+            entered = true
+            return action.call()
+        } finally {
+            if (entered) {
+                webDriver.switchTo().parentFrame()
+            }
+        }
     }
 
     @Override
