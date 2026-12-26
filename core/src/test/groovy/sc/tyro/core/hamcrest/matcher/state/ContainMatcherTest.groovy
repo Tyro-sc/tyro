@@ -83,4 +83,12 @@ class ContainMatcherTest {
         assertThat(container, matcher)
         assertThat(matcher.toString(), is('contain [Component:1]'))
     }
+
+    @Test
+    @DisplayName("Should treat null expected arrays or collections as empty")
+    void nullInputs() {
+        Component container = mock(Component)
+        assertThat(container, new ContainMatcher((Component[]) null))
+        assertThat(container, new ContainMatcher((Collection<Component>) null))
+    }
 }

@@ -62,4 +62,18 @@ class WaitTest {
         assert attempts.get() == 1
         assertThat(elapsedMillis, lessThan(800L))
     }
+
+    @Test
+    @DisplayName("Should retry when condition evaluation throws an exception")
+    void waitUntilRetriesAfterException() {
+        AtomicInteger attempts = new AtomicInteger(0)
+        Wait.waitUntil({
+            if (attempts.incrementAndGet() == 1) {
+                throw new RuntimeException('transient failure')
+            }
+            return true
+        }, Duration.ofSeconds(1))
+        assert attempts.get() == 2
+    }
 }
+

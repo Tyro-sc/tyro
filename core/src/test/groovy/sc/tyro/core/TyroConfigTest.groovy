@@ -167,4 +167,39 @@ class TyroConfigTest {
             pool.shutdownNow()
         }
     }
+
+    @Test
+    @DisplayName("Should handle null closures, nested configure, scannedPackages setter, and direct addPackages")
+    void edgeCases() {
+        TyroConfig cfg = Tyro.config()
+        assertThat(cfg.apply(null), is(equalTo(cfg)))
+
+        String result = Tyro.withConfig(null) { 'no-overrides' }
+        assertThat(result, is('no-overrides'))
+
+        cfg.scannedPackages = ['sc.tyro.one', null, 'sc.tyro.two']
+        assertThat(cfg.scannedPackages, contains('sc.tyro.one', 'sc.tyro.two'))
+
+        cfg.scannedPackages = null
+        assertThat(cfg.scannedPackages, is(empty()))
+
+        cfg.addPackages()
+        assertThat(cfg.scannedPackages, is(empty()))
+
+        Identifiers identifiers = mock(Identifiers)
+        when(identifiers.hasIdentifier(Widget)).thenReturn(true)
+        cfg.identifiers = identifiers
+
+        cfg.addPackages('sc.tyro.bundle')
+        assertThat(cfg.scannedPackages, contains('sc.tyro.bundle'))
+        assertThat(cfg.componentTypes, contains(Widget))
+
+        Tyro.configure {
+            Tyro.configure {
+                waitUntil = 6.seconds
+            }
+        }
+        assertThat(Tyro.config().waitUntil, is(equalTo(6.seconds)))
+    }
 }
+

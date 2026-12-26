@@ -72,10 +72,19 @@ class ComboBoxTest {
         assertThrows(ComponentException, { comboBox.select('Vanilla') })
         assertThrows(ComponentException, { comboBox.select(foreignItem) })
         assertThrows(ComponentException, { comboBox.select((Item) null) })
+        assertThrows(ComponentException, { comboBox.select((String[]) null) })
+        assertThrows(ComponentException, { comboBox.select((Item[]) null) })
         assertThrows(ComponentException, { comboBox.select('Chocolate', 'Vanilla') })
         assertThrows(ComponentException, { comboBox.select(enabledItem, disabledItem) })
+
+        // Different instance with the same non-null id should match contained item
+        Item sameIdItem = mock(Item)
+        when(sameIdItem.id()).thenReturn('opt_1')
+        comboBox.select(sameIdItem)
+        verify(comboBox, times(3)).value('Chocolate')
 
         when(comboBox.readOnly()).thenReturn(true)
         assertThrows(ComponentException, { comboBox.select('Chocolate') })
     }
 }
+

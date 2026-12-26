@@ -502,4 +502,56 @@ class ActionTest {
 
         verify(screenshotProvider, times(1)).takeScreenshot('component', cmp)
     }
+
+    private static abstract class CustomSelectableItem extends Item implements sc.tyro.core.support.CustomSelectable {
+    }
+
+    @Test
+    @DisplayName("Should delegate to CustomSelectable.selectSelf when supported and fall back otherwise")
+    void customSelectableItem() {
+        CustomSelectableItem handled = mock(CustomSelectableItem)
+        when(handled.provider).thenReturn(provider)
+        when(handled.enabled()).thenReturn(true)
+        when(handled.selected()).thenReturn(false)
+        when(handled.selectSelf()).thenReturn(true)
+
+        select handled
+        verify(handled, times(1)).selectSelf()
+        verify(provider, never()).click(eq(handled), any(), any())
+
+        CustomSelectableItem fallback = mock(CustomSelectableItem)
+        when(fallback.provider).thenReturn(provider)
+        when(fallback.enabled()).thenReturn(true)
+        when(fallback.selected()).thenReturn(false)
+        when(fallback.selectSelf()).thenReturn(false)
+
+        select fallback
+        verify(fallback, times(1)).selectSelf()
+        verify(provider, times(1)).click(eq(fallback), any(), any())
+    }
+
+    @Test
+    @DisplayName("Should use COMMAND on Mac and CTRL on non-Mac for OS modifier helpers")
+    void osModifierHelpers() {
+        String originalOs = System.getProperty('os.name')
+        Item item = mock(Item)
+        when(item.provider).thenReturn(provider)
+        try {
+            System.setProperty('os.name', 'Mac OS X')
+            withOsModifierClickOn(item)
+            verify(provider, times(1)).click(item, [LEFT, SINGLE], [COMMAND])
+
+            withOsModifierType('a')
+            verify(provider, times(1)).type([COMMAND, 'a'])
+
+            System.setProperty('os.name', 'Linux')
+            withOsModifierClickOn(item)
+            verify(provider, times(1)).click(item, [LEFT, SINGLE], [CTRL])
+
+            withOsModifierType('a')
+            verify(provider, times(1)).type([CTRL, 'a'])
+        } finally {
+            System.setProperty('os.name', originalOs)
+        }
+    }
 }
