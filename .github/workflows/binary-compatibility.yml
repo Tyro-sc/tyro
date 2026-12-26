@@ -1,8 +1,9 @@
 name: Binary Compatibility
 
 on:
-  pull_request:
-    branches: [ main ]
+  # Temporarily disabled for 1.8.0 breaking changes; re-enable after 1.8.0 is released.
+  # pull_request:
+  #   branches: [ main ]
   workflow_dispatch:
 
 permissions:

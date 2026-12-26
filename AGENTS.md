@@ -55,7 +55,7 @@ Multi-module Maven project (`sc.tyro:tyro`):
   ```
 - **Compile all modules + run license and CodeNarc checks:**
   ```bash
-  ./mvnw test-compile license:check codenarc:codenarc -pl .,core,web
+  ./mvnw prepare-package license:check -DskipTests -pl .,core,web
   ```
 - **Run specific test class(es) across modules:**
   ```bash
