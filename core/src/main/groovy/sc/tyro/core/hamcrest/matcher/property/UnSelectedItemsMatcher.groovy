@@ -45,6 +45,11 @@ class UnSelectedItemsMatcher extends CollectionPropertyMatcher<ItemSupport, Item
     }
 
     @Override
+    protected Object comparisonKey(Item element) {
+        element.value()
+    }
+
+    @Override
     protected String propertyName() {
         'unselected item(s)'
     }

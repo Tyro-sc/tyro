@@ -554,4 +554,49 @@ class ActionTest {
             System.setProperty('os.name', originalOs)
         }
     }
+
+    @Test
+    @DisplayName("Should resolve each select/unselect argument before acting without redundant items() re-checks")
+    void selectAndUnselectFetchesItemsOnce() {
+        ListBox listBox = mock(ListBox)
+        Item item1 = mock(Item)
+        Item item2 = mock(Item)
+        when(item1.provider).thenReturn(provider)
+        when(item2.provider).thenReturn(provider)
+        when(item1.enabled()).thenReturn(true)
+        when(item2.enabled()).thenReturn(true)
+        when(item1.value()).thenReturn('v1')
+        when(item2.value()).thenReturn('v2')
+
+        // Dynamic option added after selecting v1: v2 only exists on the second items() call
+        when(listBox.items()).thenReturn([item1], [item1, item2])
+        when(item1.selected()).thenReturn(false)
+        when(item2.selected()).thenReturn(false)
+        on listBox select 'v1', 'v2'
+        verify(listBox, times(2)).items()
+
+        // Single-value GString match + short-circuiting on first match
+        String dynamic = 'first'
+        Item gstringItem = mock(Item)
+        Item untouchedItem = mock(Item)
+        when(gstringItem.provider).thenReturn(provider)
+        when(gstringItem.enabled()).thenReturn(true)
+        when(gstringItem.selected()).thenReturn(false)
+        when(gstringItem.value()).thenReturn("${dynamic}")
+        when(untouchedItem.value()).thenReturn('second')
+        reset(listBox)
+        when(listBox.items()).thenReturn([gstringItem, untouchedItem])
+
+        on listBox select 'first'
+        verify(listBox, times(1)).items()
+        verify(gstringItem, times(1)).value()
+        verify(untouchedItem, never()).value()
+
+        // Unselect single value fetches items() once
+        reset(listBox)
+        when(listBox.items()).thenReturn([item1, item2])
+        when(item1.selected()).thenReturn(true)
+        on listBox unselect 'v1'
+        verify(listBox, times(1)).items()
+    }
 }

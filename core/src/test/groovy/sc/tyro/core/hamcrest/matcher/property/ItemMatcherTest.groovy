@@ -119,4 +119,141 @@ class ItemMatcherTest {
         byItems.describeTo(itemsDesc)
         assertThat(itemsDesc.toString(), is('item(s) ["item_1", "item_2"]'))
     }
+
+    @Test
+    @DisplayName("Should evaluate each element property once (O(N)) and respect duplicates")
+    void linearPropertyEvaluationAndDuplicates() {
+        List<CountingItem> actual = ['a', 'b', 'c', 'a'].collect { new CountingItem(it) }
+        ItemSupport cmp = mock(ItemSupport)
+        when(cmp.items()).thenReturn(actual as List<Item>)
+
+        ItemMatcher matcher = new ItemMatcher('a', 'c', 'b', 'a')
+        assertTrue(matcher.matches(cmp))
+        actual.each { CountingItem item ->
+            assertThat("value() should be called once for ${item.val}", item.calls, is(1))
+        }
+
+        // Duplicate mismatch: ['a', 'b', 'c', 'a'] vs ['a', 'b', 'c', 'b']
+        ItemMatcher duplicateMismatch = new ItemMatcher('a', 'b', 'c', 'b')
+        assertFalse(duplicateMismatch.matches(cmp))
+
+        // Type-preserving equality: Integer 1 must not match String '1'
+        Item intItem = mock(Item)
+        when(intItem.value()).thenReturn(1)
+        when(cmp.items()).thenReturn([intItem])
+        assertFalse(new ItemMatcher('1').matches(cmp))
+
+        // Groovy numeric equality: 1 == 1L and 1.0G == 1.00G
+        Item longItem = mock(Item)
+        when(longItem.value()).thenReturn(1L)
+        assertTrue(new ItemMatcher(longItem).matches(cmp))
+
+        Item decA = mock(Item)
+        Item decB = mock(Item)
+        when(decA.value()).thenReturn(1.0G)
+        when(decB.value()).thenReturn(1.00G)
+        when(cmp.items()).thenReturn([decA])
+        assertTrue(new ItemMatcher(decB).matches(cmp))
+
+        // Nullable property: null title must not match literal 'null'
+        sc.tyro.core.support.property.RowSupport grid = mock(sc.tyro.core.support.property.RowSupport)
+        sc.tyro.core.component.datagrid.Row nullRow = mock(sc.tyro.core.component.datagrid.Row)
+        when(nullRow.title()).thenReturn(null)
+        when(grid.rows()).thenReturn([nullRow])
+        assertFalse(new RowMatcher('null').matches(grid))
+    }
+
+    static class CountingItem extends Item {
+        final String val
+        int calls = 0
+
+        CountingItem(String val) {
+            this.val = val
+        }
+
+        @Override
+        Object value() {
+            calls++
+            val
+        }
+
+        @Override
+        boolean selected() {
+            false
+        }
+    }
+
+    static class CaseInsensitiveItem extends Item {
+        final String val
+
+        CaseInsensitiveItem(String val) {
+            this.val = val
+        }
+
+        @Override
+        Object value() { val }
+
+        @Override
+        boolean selected() { false }
+
+        @Override
+        boolean equals(Object o) {
+            o instanceof Item && String.valueOf(val).equalsIgnoreCase(String.valueOf(((Item) o).value()))
+        }
+    }
+
+    static class LegacyItemMatcher extends CollectionPropertyMatcher<ItemSupport, Item> {
+        LegacyItemMatcher(Item... items) {
+            super(ItemSupport, Arrays.asList(items))
+        }
+
+        @Override
+        protected List<Item> actualElements(ItemSupport component) { component.items() }
+
+        @Override
+        protected String elementLabel(Item element) { String.valueOf(element.value()) }
+
+        @Override
+        protected String propertyName() { 'legacy item(s)' }
+    }
+
+    @Test
+    @DisplayName("Should preserve custom equals(), legacy CollectionPropertyMatcher subclasses, and array equality")
+    void customEqualsLegacySubclassAndArrays() {
+        ItemSupport cmp = mock(ItemSupport)
+
+        // Custom equals() override (case-insensitive)
+        Item actualUpper = new CountingItem('ABC')
+        Item expectedLower = new CaseInsensitiveItem('abc')
+        when(cmp.items()).thenReturn([actualUpper])
+        assertTrue(new ItemMatcher(expectedLower).matches(cmp))
+
+        // Legacy subclass not overriding comparisonKey()
+        Item legacyActual = new CountingItem('x')
+        Item legacyExpected = new CountingItem('x')
+        when(cmp.items()).thenReturn([legacyActual])
+        assertTrue(new LegacyItemMatcher(legacyExpected).matches(cmp))
+
+        // Separate array instances with equal contents match via Groovy == and only evaluate value() once
+        CountingItem arrActual = new CountingItem('unused') {
+            @Override
+            Object value() {
+                calls++
+                ['a', 'b'] as String[]
+            }
+        }
+        Item arrExpected = mock(Item)
+        when(arrExpected.value()).thenReturn(['a', 'b'] as String[])
+        when(cmp.items()).thenReturn([arrActual as Item])
+        assertTrue(new ItemMatcher(arrExpected).matches(cmp))
+        assertThat(arrActual.calls, is(1))
+
+        // Map-valued items (Groovy map.class reads 'class' entry, must use getClass())
+        Item mapActual = mock(Item)
+        Item mapExpected = mock(Item)
+        when(mapActual.value()).thenReturn([code: 'a'])
+        when(mapExpected.value()).thenReturn([code: 'a'])
+        when(cmp.items()).thenReturn([mapActual])
+        assertTrue(new ItemMatcher(mapExpected).matches(cmp))
+    }
 }

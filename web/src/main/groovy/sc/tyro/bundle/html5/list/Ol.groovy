@@ -37,6 +37,6 @@ class Ol extends ListView {
 
     @Override
     boolean empty() {
-        items().empty
+        provider.check(id(), "!it.querySelector('li')")
     }
 }

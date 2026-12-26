@@ -29,6 +29,39 @@ import sc.tyro.core.hamcrest.PropertyMatcher
  * @since 1.8.0
  */
 abstract class CollectionPropertyMatcher<S, E> extends PropertyMatcher<S> {
+    private static final Object UNSUPPORTED_KEY = new Object()
+    private static final Set<String> STANDARD_EQUALITY_CLASSES = Collections.unmodifiableSet(new HashSet<>([
+            'sc.tyro.core.component.Component',
+            'sc.tyro.core.component.Item',
+            'sc.tyro.core.component.Group',
+            'sc.tyro.core.component.DescriptionTerm',
+            'sc.tyro.core.component.DescriptionDetail',
+            'sc.tyro.core.component.datagrid.Row',
+            'sc.tyro.core.component.datagrid.Column',
+            'sc.tyro.core.component.datagrid.Cell',
+            'sc.tyro.core.hamcrest.matcher.property.dummy.DummyItem',
+            'sc.tyro.core.hamcrest.matcher.property.dummy.DummyGroup',
+            'sc.tyro.core.hamcrest.matcher.property.dummy.DummyDescriptionTerm',
+            'sc.tyro.core.hamcrest.matcher.property.dummy.DummyDescriptionDetail',
+            'sc.tyro.core.hamcrest.matcher.property.dummy.DummyRow',
+            'sc.tyro.core.hamcrest.matcher.property.dummy.DummyColumn',
+            'sc.tyro.core.hamcrest.matcher.property.dummy.DummyCell',
+            'sc.tyro.bundle.html5.list.Option',
+            'sc.tyro.bundle.html5.list.Li'
+    ]))
+    private static final ClassValue<Boolean> USES_STANDARD_EQUALITY = new ClassValue<Boolean>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                Class<?> target = type.name.contains('$MockitoMock$') && type.superclass != null ? type.superclass : type
+                Class<?> declaring = target.getMethod('equals', Object).declaringClass
+                return STANDARD_EQUALITY_CLASSES.contains(declaring.name)
+            } catch (NoSuchMethodException ignored) {
+                return false
+            }
+        }
+    }
+
     private final List<E> expected
 
     protected CollectionPropertyMatcher(Class<S> expectedType, List<E> expected) {
@@ -42,6 +75,11 @@ abstract class CollectionPropertyMatcher<S, E> extends PropertyMatcher<S> {
 
     protected abstract String elementLabel(E element)
 
+    @SuppressWarnings('UnusedMethodParameter')
+    protected Object comparisonKey(E element) {
+        UNSUPPORTED_KEY
+    }
+
     protected abstract String propertyName()
 
     @Override
@@ -50,6 +88,56 @@ abstract class CollectionPropertyMatcher<S, E> extends PropertyMatcher<S> {
         if (actual.size() != expected.size()) {
             return false
         }
+        if (actual.empty) {
+            return true
+        }
+        if (!allUseStandardEquality(actual) || !allUseStandardEquality(expected)) {
+            return matchesByEquals(actual)
+        }
+        List<Object> actualKeys = new ArrayList<>(actual.size())
+        boolean hasCompositeKey = false
+        for (E element : actual) {
+            Object raw = comparisonKey(element)
+            if (raw.is(UNSUPPORTED_KEY)) {
+                return matchesByEquals(actual)
+            }
+            if (isCompositeKey(raw)) {
+                hasCompositeKey = true
+            }
+            actualKeys.add(raw)
+        }
+        List<Object> expectedKeys = new ArrayList<>(expected.size())
+        for (E item : expected) {
+            Object raw = comparisonKey(item)
+            if (raw.is(UNSUPPORTED_KEY)) {
+                return matchesByEquals(actual)
+            }
+            if (isCompositeKey(raw)) {
+                hasCompositeKey = true
+            }
+            expectedKeys.add(raw)
+        }
+        if (hasCompositeKey) {
+            return matchesCachedKeysByGroovyEquals(actualKeys, expectedKeys)
+        }
+        Map<Object, Integer> counts = new HashMap<>(actualKeys.size() * 2)
+        for (Object raw : actualKeys) {
+            Object key = normalizeKey(raw)
+            Integer current = counts.get(key)
+            counts.put(key, current == null ? 1 : current + 1)
+        }
+        for (Object raw : expectedKeys) {
+            Object key = normalizeKey(raw)
+            Integer remaining = counts.get(key)
+            if (remaining == null || remaining == 0) {
+                return false
+            }
+            counts.put(key, remaining - 1)
+        }
+        return true
+    }
+
+    private boolean matchesByEquals(List<E> actual) {
         List<E> remaining = new ArrayList<>(actual)
         for (E item : expected) {
             if (!remaining.remove(item)) {
@@ -57,6 +145,63 @@ abstract class CollectionPropertyMatcher<S, E> extends PropertyMatcher<S> {
             }
         }
         return true
+    }
+
+    private static boolean matchesCachedKeysByGroovyEquals(List<Object> actualKeys, List<Object> expectedKeys) {
+        List<Object> remaining = new ArrayList<>(actualKeys)
+        for (Object expectedKey : expectedKeys) {
+            int matchIdx = -1
+            for (int i = 0; i < remaining.size(); i++) {
+                if (remaining.get(i) == expectedKey) {
+                    matchIdx = i
+                    break
+                }
+            }
+            if (matchIdx < 0) {
+                return false
+            }
+            remaining.remove(matchIdx)
+        }
+        return true
+    }
+
+    private static boolean allUseStandardEquality(List<?> elements) {
+        for (Object element : elements) {
+            if (element != null && !USES_STANDARD_EQUALITY.get(element.class)) {
+                return false
+            }
+        }
+        return true
+    }
+
+    private static boolean isCompositeKey(Object key) {
+        key != null && (key instanceof Collection || key instanceof Map || key.getClass().isArray())
+    }
+
+    private static Object normalizeKey(Object key) {
+        if (key instanceof GString) {
+            return key.toString()
+        }
+        if (key instanceof Number) {
+            if (key instanceof Double && (key.isNaN() || key.isInfinite())) {
+                return key
+            }
+            if (key instanceof Float && (key.isNaN() || key.isInfinite())) {
+                return Double.valueOf(key.doubleValue())
+            }
+            BigDecimal bd
+            if (key instanceof BigDecimal) {
+                bd = (BigDecimal) key
+            } else if (key instanceof BigInteger) {
+                bd = new BigDecimal((BigInteger) key)
+            } else if (key instanceof Integer || key instanceof Long || key instanceof Short || key instanceof Byte) {
+                bd = BigDecimal.valueOf(key.longValue())
+            } else {
+                bd = BigDecimal.valueOf(key.doubleValue())
+            }
+            return bd.compareTo(BigDecimal.ZERO) == 0 ? BigDecimal.ZERO : bd.stripTrailingZeros()
+        }
+        return key
     }
 
     @Override

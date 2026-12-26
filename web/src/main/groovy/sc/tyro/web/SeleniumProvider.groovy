@@ -47,6 +47,7 @@ import static sc.tyro.web.KeyConverter.convert
  */
 class SeleniumProvider implements Provider {
     private static final Logger LOGGER = LoggerFactory.getLogger(SeleniumProvider)
+    private static final String TYRO_JS = SeleniumProvider.getResource('tyro.js').text
     private final List<String> registeredScripts = new ArrayList<>()
 
     private final WebDriver webDriver
@@ -64,15 +65,38 @@ class SeleniumProvider implements Provider {
 
     @Override
     <T extends Component> List<T> findAll(Class<T> clazz) {
-        findSelectorsFor(clazz).collectMany {
-            Components components = new Components(this, it.key, new CachedMetaData(idProvider: new DomIdProvider(expression(it.value), false)))
-            components.list()
-        } as List<T>
+        Map<Class, String> selectors = findSelectorsFor(clazz)
+        if (selectors.empty) {
+            return new ArrayList<>()
+        }
+        if (selectors.size() == 1) {
+            Map.Entry<Class, String> entry = selectors.entrySet().iterator().next()
+            boolean cssVerified = entry.key.getDeclaredAnnotation(CssIdentifier) != null
+            Components components = new Components(this, entry.key, new CachedMetaData(idProvider: new DomIdProvider(expression(entry.value), false)), cssVerified)
+            return new ArrayList<>(components.list() as List<T>)
+        }
+        List<Map.Entry<Class, String>> entries = new ArrayList<>(selectors.entrySet())
+        List<String> selectorList = entries.collect { it.value }
+        Map<String, List<Map>> batched = getJson("window.__tyro.metaInfosBatch(${JsonOutput.toJson(selectorList)})")
+        List<T> result = new ArrayList<>()
+        entries.eachWithIndex { Map.Entry<Class, String> entry, int idx ->
+            boolean cssVerified = entry.key.getDeclaredAnnotation(CssIdentifier) != null
+            List<Map> infos = batched?.get(String.valueOf(idx)) ?: Collections.emptyList()
+            infos.each { Map raw ->
+                MetaInfo info = new MetaInfo(id: raw.id, node: raw.node)
+                IdProvider preloaded = { [info] } as IdProvider
+                CachedMetaData cached = cssVerified
+                        ? new CachedMetaData(metaInfo: info, verifiedType: entry.key, idProvider: preloaded)
+                        : new CachedMetaData(idProvider: preloaded)
+                result.add((T) new Component(this, cached).asType(entry.key))
+            }
+        }
+        return result
     }
 
     @Override
     List findAll(Class clazz, By by) {
-        Components components = new Components(this, clazz, new CachedMetaData(idProvider: new DomIdProvider(convertToExpression(by), false)))
+        Components components = new Components(this, clazz, new CachedMetaData(idProvider: new DomIdProvider(convertToExpression(by), false)), false)
         components.list()
     }
 
@@ -89,12 +113,11 @@ class SeleniumProvider implements Provider {
 
     @Override
     void click(Component component, Collection<MouseModifiers> mouseModifiers, Collection<?> keys) {
-        WebElement element = webDriver.findElement(org.openqa.selenium.By.id(component.id()))
+        String id = component.id()
+        WebElement element = webDriver.findElement(org.openqa.selenium.By.id(id))
         // https://github.com/mozilla/geckodriver/issues/776
-        runScript("document.getElementById(${JsonOutput.toJson(component.id())}).scrollIntoView({behavior:'auto',block:'center',inline:'center'});")
-
-        // Temporary hack until Selenium fix
-        if (optionInDropdown(component.id())) {
+        // Temporary hack until Selenium fix: scroll into view and check option-in-dropdown in one round-trip
+        if (check(id, "(() => { it.scrollIntoView({behavior:'auto',block:'center',inline:'center'}); return it.tagName.toLowerCase() === 'option' && !it.closest('select')?.multiple; })()")) {
             element.click()
             return
         }
@@ -352,8 +375,12 @@ class SeleniumProvider implements Provider {
         LOGGER.debug(v)
 
         if (v == '__TYRO_MISSING__') {
-            js.executeScript(getClass().getResource('tyro.js').text)
-            registeredScripts.each { js.executeScript(it) }
+            String bootstrap = registeredScripts.empty
+                    ? TYRO_JS
+                    : TYRO_JS + '\nreturn (async function() {\n' +
+                      registeredScripts.collect { "await (function() {\n${it}\n})();" }.join('\n') +
+                      '\n})();'
+            js.executeScript(bootstrap)
             return execute(id, expression)
         }
 
@@ -365,26 +392,28 @@ class SeleniumProvider implements Provider {
         expr.endsWith(';') ? expr.substring(0, expr.length() - 1) : expr
     }
 
-    private boolean optionInDropdown(String id) {
-        return check(id, "it.tagName.toLowerCase() === 'option' && !it.closest('select')?.multiple")
-    }
-
     static class Components<T extends Component> {
         private final Provider provider
         private final MetaDataProvider meta
         private final Class<T> type
+        private final boolean verified
         private List<T> components
 
-        Components(Provider provider, Class<T> type, MetaDataProvider meta) {
+        Components(Provider provider, Class<T> type, MetaDataProvider meta, boolean verified = false) {
             this.provider = provider
             this.meta = meta
             this.type = type
+            this.verified = verified
         }
 
         List<T> list() {
             if (components == null) {
-                components = meta.metaInfos().collect {
-                    new Component(provider, new CachedMetaData(idProvider: new DomIdProvider(expression('[id="' + it.id + '"]'), false))).asType(type)
+                components = meta.metaInfos().collect { MetaInfo info ->
+                    IdProvider preloaded = { [info] } as IdProvider
+                    CachedMetaData cached = verified
+                            ? new CachedMetaData(metaInfo: info, verifiedType: type, idProvider: preloaded)
+                            : new CachedMetaData(idProvider: preloaded)
+                    new Component(provider, cached).asType(type)
                 } as List<T>
             }
             return Collections.unmodifiableList(components)

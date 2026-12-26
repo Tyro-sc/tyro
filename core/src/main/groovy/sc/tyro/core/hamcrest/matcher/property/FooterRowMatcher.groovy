@@ -45,6 +45,11 @@ class FooterRowMatcher extends CollectionPropertyMatcher<FooterSupport, Row> {
     }
 
     @Override
+    protected Object comparisonKey(Row element) {
+        element.title()
+    }
+
+    @Override
     protected String propertyName() {
         'footer row(s)'
     }

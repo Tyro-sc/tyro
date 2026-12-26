@@ -45,6 +45,11 @@ class GroupMatcher extends CollectionPropertyMatcher<GroupSupport, Group> {
     }
 
     @Override
+    protected Object comparisonKey(Group element) {
+        element.value()
+    }
+
+    @Override
     protected String propertyName() {
         'group(s)'
     }

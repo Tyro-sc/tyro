@@ -15,6 +15,7 @@
  */
 package sc.tyro.web.internal
 
+import groovy.json.JsonOutput
 import sc.tyro.core.ComponentException
 import sc.tyro.core.MetaDataProvider
 import sc.tyro.core.MetaInfo
@@ -22,6 +23,7 @@ import sc.tyro.core.Provider
 import sc.tyro.core.TyroConfig
 import sc.tyro.core.component.Component
 import sc.tyro.web.IdProvider
+import sc.tyro.web.SeleniumProvider
 
 import static sc.tyro.web.internal.WebIdentifiers.identifyingExpression
 
@@ -31,30 +33,52 @@ import static sc.tyro.web.internal.WebIdentifiers.identifyingExpression
  */
 class CachedMetaData implements MetaDataProvider {
     private MetaInfo metaInfo
+    private Class<? extends Component> verifiedType
     private IdProvider idProvider
 
     @Override
     MetaInfo metaInfo(Component c) {
-        if (!metaInfo) {
-            MetaInfo info = idProvider.metaInfos()[0]
-            if (c.class != Component) {
-                TyroConfig config = TyroConfig.current()
-                Provider provider = config.provider
-                String identifyingExpr = identifyingExpression(c.class)
-                if (!provider.check(info.id, identifyingExpr)) {
-                    Class<Component> type = config.componentTypes.find {
-                        provider.check(info.id, identifyingExpression(it))
-                    }
-                    throw new ComponentException("Expected a ${c.class.simpleName} for component with id '${info.id}', but was: ${type?.simpleName ?: 'unknown'}")
-                }
+        MetaInfo info = metaInfo ?: idProvider.metaInfos()[0]
+        if (c.class != Component && verifiedType != c.class) {
+            TyroConfig config = TyroConfig.current()
+            Provider provider = config.provider
+            String identifyingExpr = identifyingExpression(c.class)
+            if (!provider.check(info.id, identifyingExpr)) {
+                String actualType = findMatchingTypeName(provider, config, info.id)
+                throw new ComponentException("Expected a ${c.class.simpleName} for component with id '${info.id}', but was: ${actualType ?: 'unknown'}")
             }
-            metaInfo = info
+            verifiedType = c.class
         }
+        metaInfo = info
         return metaInfo
     }
 
     @Override
     List<MetaInfo> metaInfos() {
         idProvider.metaInfos()
+    }
+
+    private static String findMatchingTypeName(Provider provider, TyroConfig config, String id) {
+        if (provider instanceof SeleniumProvider) {
+            if (config.componentTypes.empty) {
+                return null
+            }
+            try {
+                String checks = config.componentTypes.collect { Class<Component> type ->
+                    String expr = identifyingExpression(type).trim()
+                    if (expr.endsWith(';')) {
+                        expr = expr.substring(0, expr.length() - 1)
+                    }
+                    "if (${expr}) return ${JsonOutput.toJson(type.simpleName)};"
+                }.join(' ')
+                return provider.eval(id, "(() => { ${checks} return null; })()")
+            } catch (ComponentException ignored) {
+                // Fall back to sequential lookup so an earlier matching type still resolves
+            }
+        }
+        Class<Component> type = config.componentTypes.find {
+            provider.check(id, identifyingExpression(it))
+        }
+        return type?.simpleName
     }
 }

@@ -45,6 +45,11 @@ class SelectedItemsMatcher extends CollectionPropertyMatcher<ItemSupport, Item> 
     }
 
     @Override
+    protected Object comparisonKey(Item element) {
+        element.value()
+    }
+
+    @Override
     protected String propertyName() {
         'selected item(s)'
     }

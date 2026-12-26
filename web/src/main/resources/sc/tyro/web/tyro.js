@@ -21,6 +21,13 @@
         });
       });
       return metaInfos;
+    },
+    metaInfosBatch: function (selectors) {
+      let result = {};
+      for (let i = 0; i < selectors.length; i++) {
+        result[String(i)] = this.metaInfos(selectors[i]);
+      }
+      return result;
     }
   };
 }());

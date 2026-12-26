@@ -45,6 +45,11 @@ class CellMatcher extends CollectionPropertyMatcher<CellSupport, Cell> {
     }
 
     @Override
+    protected Object comparisonKey(Cell element) {
+        element.value()
+    }
+
+    @Override
     protected String propertyName() {
         'cell(s)'
     }

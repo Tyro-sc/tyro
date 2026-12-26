@@ -45,6 +45,11 @@ class ColumnMatcher extends CollectionPropertyMatcher<ColumnSupport, Column> {
     }
 
     @Override
+    protected Object comparisonKey(Column element) {
+        element.title()
+    }
+
+    @Override
     protected String propertyName() {
         'column(s)'
     }

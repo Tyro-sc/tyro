@@ -65,6 +65,6 @@ class MultiSelect extends ListBox implements Validity {
 
     @Override
     boolean empty() {
-        items().empty
+        provider.check(id(), "!it.querySelector('option')")
     }
 }

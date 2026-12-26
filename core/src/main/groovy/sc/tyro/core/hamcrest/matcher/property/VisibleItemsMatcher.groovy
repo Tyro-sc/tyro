@@ -45,6 +45,11 @@ class VisibleItemsMatcher extends CollectionPropertyMatcher<ItemSupport, Item> {
     }
 
     @Override
+    protected Object comparisonKey(Item element) {
+        element.value()
+    }
+
+    @Override
     protected String propertyName() {
         'visible item(s)'
     }

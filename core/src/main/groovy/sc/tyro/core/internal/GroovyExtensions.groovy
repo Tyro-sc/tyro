@@ -69,7 +69,7 @@ class GroovyExtensions {
             if (item == null) {
                 throw new ComponentException("Item with value '${value}' is not contained by ${component.class.simpleName} ${component}")
             }
-            select(component, item)
+            Tyro.select(item)
         }
     }
 
@@ -89,7 +89,7 @@ class GroovyExtensions {
             if (item == null) {
                 throw new ComponentException("Item with value '${value}' is not contained by ${component.class.simpleName} ${component}")
             }
-            unselect(component, item)
+            Tyro.unselect(item)
         }
     }
 
