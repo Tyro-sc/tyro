@@ -554,4 +554,41 @@ class ActionTest {
             System.setProperty('os.name', originalOs)
         }
     }
+
+    @Test
+    @DisplayName("Should fetch component.items() only once when selecting or unselecting multiple values or items")
+    void selectAndUnselectFetchesItemsOnce() {
+        ListBox listBox = mock(ListBox)
+        Item item1 = mock(Item)
+        Item item2 = mock(Item)
+        when(item1.provider).thenReturn(provider)
+        when(item2.provider).thenReturn(provider)
+        when(item1.enabled()).thenReturn(true)
+        when(item2.enabled()).thenReturn(true)
+        when(item1.value()).thenReturn('v1')
+        when(item2.value()).thenReturn('v2')
+        when(listBox.items()).thenReturn([item1, item2])
+
+        when(item1.selected()).thenReturn(false)
+        when(item2.selected()).thenReturn(false)
+        on listBox select 'v1', 'v2'
+        verify(listBox, times(1)).items()
+
+        reset(listBox)
+        when(listBox.items()).thenReturn([item1, item2])
+        on listBox select item1, item2
+        verify(listBox, times(1)).items()
+
+        reset(listBox)
+        when(listBox.items()).thenReturn([item1, item2])
+        when(item1.selected()).thenReturn(true)
+        when(item2.selected()).thenReturn(true)
+        on listBox unselect 'v1', 'v2'
+        verify(listBox, times(1)).items()
+
+        reset(listBox)
+        when(listBox.items()).thenReturn([item1, item2])
+        on listBox unselect item1, item2
+        verify(listBox, times(1)).items()
+    }
 }

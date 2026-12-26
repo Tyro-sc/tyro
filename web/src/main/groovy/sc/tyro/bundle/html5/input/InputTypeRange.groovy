@@ -52,6 +52,6 @@ class InputTypeRange extends RangeField implements Input {
 
     @Override
     boolean inRange() {
-        !(provider.check(id(), "it.validity.rangeUnderflow") || provider.check(id(), "it.validity.rangeOverflow"))
+        provider.check(id(), "!(it.validity.rangeUnderflow || it.validity.rangeOverflow)")
     }
 }

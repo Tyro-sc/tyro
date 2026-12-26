@@ -165,4 +165,43 @@ class Html5ComponentsUnitTest {
 
         assert ms.selectedItems() == [opt1]
     }
+
+    @Test
+    @DisplayName("Should evaluate inRange() and empty() in a single provider.check() call")
+    void singleCheckForInRangeAndEmpty() {
+        Provider provider = mock(Provider)
+        when(provider.check(anyString(), anyString())).thenReturn(true)
+
+        sc.tyro.bundle.html5.input.InputTypeNumber num = new sc.tyro.bundle.html5.input.InputTypeNumber()
+        num.provider = provider
+        num.meta = metaFor('num-1')
+        assert num.inRange()
+        verify(provider, times(1)).check(eq('num-1'), anyString())
+
+        sc.tyro.bundle.html5.input.InputTypeRange range = new sc.tyro.bundle.html5.input.InputTypeRange()
+        range.provider = provider
+        range.meta = metaFor('range-1')
+        assert range.inRange()
+        verify(provider, times(1)).check(eq('range-1'), anyString())
+
+        sc.tyro.bundle.html5.input.InputTypeDate date = new sc.tyro.bundle.html5.input.InputTypeDate()
+        date.provider = provider
+        date.meta = metaFor('date-1')
+        assert date.inRange()
+        verify(provider, times(1)).check(eq('date-1'), anyString())
+
+        sc.tyro.bundle.html5.table.Table table = new sc.tyro.bundle.html5.table.Table()
+        table.provider = provider
+        table.meta = metaFor('tbl-1')
+        assert table.empty()
+        verify(provider, times(1)).check(eq('tbl-1'), anyString())
+        verify(provider, never()).findAll(any(), any())
+
+        sc.tyro.bundle.html5.list.Select select = new sc.tyro.bundle.html5.list.Select()
+        select.provider = provider
+        select.meta = metaFor('sel-1')
+        assert select.empty()
+        verify(provider, times(1)).check(eq('sel-1'), anyString())
+        verify(provider, never()).findAll(any(), any())
+    }
 }

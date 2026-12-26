@@ -50,11 +50,19 @@ abstract class CollectionPropertyMatcher<S, E> extends PropertyMatcher<S> {
         if (actual.size() != expected.size()) {
             return false
         }
-        List<E> remaining = new ArrayList<>(actual)
+        Map<String, Integer> counts = new HashMap<>(actual.size() * 2)
+        for (E element : actual) {
+            String key = elementLabel(element)
+            Integer current = counts.get(key)
+            counts.put(key, current == null ? 1 : current + 1)
+        }
         for (E item : expected) {
-            if (!remaining.remove(item)) {
+            String key = elementLabel(item)
+            Integer remaining = counts.get(key)
+            if (remaining == null || remaining == 0) {
                 return false
             }
+            counts.put(key, remaining - 1)
         }
         return true
     }

@@ -119,4 +119,42 @@ class ItemMatcherTest {
         byItems.describeTo(itemsDesc)
         assertThat(itemsDesc.toString(), is('item(s) ["item_1", "item_2"]'))
     }
+
+    @Test
+    @DisplayName("Should evaluate each element property once (O(N)) and respect duplicates")
+    void linearPropertyEvaluationAndDuplicates() {
+        List<CountingItem> actual = ['a', 'b', 'c', 'a'].collect { new CountingItem(it) }
+        ItemSupport cmp = mock(ItemSupport)
+        when(cmp.items()).thenReturn(actual as List<Item>)
+
+        ItemMatcher matcher = new ItemMatcher('a', 'c', 'b', 'a')
+        assertTrue(matcher.matches(cmp))
+        actual.each { CountingItem item ->
+            assertThat("value() should be called once for ${item.val}", item.calls, is(1))
+        }
+
+        // Duplicate mismatch: ['a', 'b', 'c', 'a'] vs ['a', 'b', 'c', 'b']
+        ItemMatcher duplicateMismatch = new ItemMatcher('a', 'b', 'c', 'b')
+        assertFalse(duplicateMismatch.matches(cmp))
+    }
+
+    static class CountingItem extends Item {
+        final String val
+        int calls = 0
+
+        CountingItem(String val) {
+            this.val = val
+        }
+
+        @Override
+        Object value() {
+            calls++
+            val
+        }
+
+        @Override
+        boolean selected() {
+            false
+        }
+    }
 }
