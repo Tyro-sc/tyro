@@ -213,6 +213,7 @@ class SeleniumProvider implements Provider {
         webDriver.switchTo().window(id)
     }
 
+    @SuppressWarnings('UnusedMethodParameter')
     <T> T inFrame(org.codehaus.groovy.runtime.NullObject target, Closure<T> action) {
         throw new IllegalArgumentException('Frame target must not be null')
     }

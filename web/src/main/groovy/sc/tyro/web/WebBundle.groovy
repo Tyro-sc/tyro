@@ -40,7 +40,7 @@ class WebBundle {
     }
 
     static <T> T inFrame(org.codehaus.groovy.runtime.NullObject target, Closure<T> action) {
-        throw new IllegalArgumentException('Frame target must not be null')
+        seleniumProvider().inFrame(target, action)
     }
 
     static <T> T inFrame(String selector, Closure<T> action) {
