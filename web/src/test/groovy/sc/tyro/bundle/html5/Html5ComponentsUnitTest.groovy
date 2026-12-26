@@ -194,7 +194,7 @@ class Html5ComponentsUnitTest {
         table.provider = provider
         table.meta = metaFor('tbl-1')
         assert table.empty()
-        verify(provider, times(1)).check(eq('tbl-1'), anyString())
+        verify(provider, times(1)).check('tbl-1', "!it.querySelector(':scope tbody tr')")
         verify(provider, never()).findAll(any(), any())
 
         sc.tyro.bundle.html5.list.Select select = new sc.tyro.bundle.html5.list.Select()

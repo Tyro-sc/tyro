@@ -42,6 +42,10 @@ abstract class CollectionPropertyMatcher<S, E> extends PropertyMatcher<S> {
 
     protected abstract String elementLabel(E element)
 
+    protected Object comparisonKey(E element) {
+        elementLabel(element)
+    }
+
     protected abstract String propertyName()
 
     @Override
@@ -50,14 +54,14 @@ abstract class CollectionPropertyMatcher<S, E> extends PropertyMatcher<S> {
         if (actual.size() != expected.size()) {
             return false
         }
-        Map<String, Integer> counts = new HashMap<>(actual.size() * 2)
+        Map<Object, Integer> counts = new HashMap<>(actual.size() * 2)
         for (E element : actual) {
-            String key = elementLabel(element)
+            Object key = normalizeKey(comparisonKey(element))
             Integer current = counts.get(key)
             counts.put(key, current == null ? 1 : current + 1)
         }
         for (E item : expected) {
-            String key = elementLabel(item)
+            Object key = normalizeKey(comparisonKey(item))
             Integer remaining = counts.get(key)
             if (remaining == null || remaining == 0) {
                 return false
@@ -65,6 +69,10 @@ abstract class CollectionPropertyMatcher<S, E> extends PropertyMatcher<S> {
             counts.put(key, remaining - 1)
         }
         return true
+    }
+
+    private static Object normalizeKey(Object key) {
+        key instanceof GString ? key.toString() : key
     }
 
     @Override

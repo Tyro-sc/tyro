@@ -136,6 +136,12 @@ class ItemMatcherTest {
         // Duplicate mismatch: ['a', 'b', 'c', 'a'] vs ['a', 'b', 'c', 'b']
         ItemMatcher duplicateMismatch = new ItemMatcher('a', 'b', 'c', 'b')
         assertFalse(duplicateMismatch.matches(cmp))
+
+        // Type-preserving equality: Integer 1 must not match String '1'
+        Item intItem = mock(Item)
+        when(intItem.value()).thenReturn(1)
+        when(cmp.items()).thenReturn([intItem])
+        assertFalse(new ItemMatcher('1').matches(cmp))
     }
 
     static class CountingItem extends Item {

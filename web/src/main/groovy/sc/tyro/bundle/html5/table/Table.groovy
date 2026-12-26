@@ -63,6 +63,6 @@ class Table extends DataGrid {
 
     @Override
     boolean empty() {
-        provider.check(id(), "!it.querySelector('tbody tr')")
+        provider.check(id(), "!it.querySelector(':scope tbody tr')")
     }
 }

@@ -41,6 +41,11 @@ class DisabledItemsMatcher extends CollectionPropertyMatcher<ItemSupport, Item> 
     }
 
     @Override
+    protected Object comparisonKey(Item element) {
+        element.value()
+    }
+
+    @Override
     protected String propertyName() {
         'disabled item(s)'
     }

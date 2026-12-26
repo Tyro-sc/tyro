@@ -590,5 +590,22 @@ class ActionTest {
         when(listBox.items()).thenReturn([item1, item2])
         on listBox unselect item1, item2
         verify(listBox, times(1)).items()
+
+        // GString value normalization and short-circuiting on first match
+        String dynamic = 'first'
+        Item gstringItem = mock(Item)
+        Item untouchedItem = mock(Item)
+        when(gstringItem.provider).thenReturn(provider)
+        when(gstringItem.enabled()).thenReturn(true)
+        when(gstringItem.selected()).thenReturn(false)
+        when(gstringItem.value()).thenReturn("${dynamic}")
+        when(untouchedItem.value()).thenReturn('second')
+        reset(listBox)
+        when(listBox.items()).thenReturn([gstringItem, untouchedItem])
+
+        on listBox select 'first'
+        verify(listBox, times(1)).items()
+        verify(gstringItem, times(1)).value()
+        verify(untouchedItem, never()).value()
     }
 }

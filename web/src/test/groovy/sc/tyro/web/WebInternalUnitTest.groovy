@@ -323,6 +323,34 @@ class WebInternalUnitTest {
 
         assertThat(sp.eval(null, "'ok'"), is('ok'))
         // 1st: detect missing, 2nd: single combined bootstrap (tyro.js + all registeredScripts), 3rd: re-run expression
-        verify(js, times(3)).executeScript(anyString())
+        org.mockito.ArgumentCaptor<String> scriptCaptor = org.mockito.ArgumentCaptor.forClass(String)
+        verify(js, times(3)).executeScript((String) scriptCaptor.capture())
+        String bootstrapScript = scriptCaptor.allValues[1]
+        assertThat(bootstrapScript, containsString('(function() {'))
+        assertThat(bootstrapScript, containsString('window.__a = 1;'))
+        assertThat(bootstrapScript, containsString('window.__b = 2;'))
+    }
+
+    @Test
+    @DisplayName("Should still validate @CssIdentifier when casting generic findAll(Component, By) result")
+    void genericFindAllByValidatesOnCast() {
+        WebDriver driver = mock(WebDriver, withSettings().extraInterfaces(org.openqa.selenium.JavascriptExecutor))
+        org.openqa.selenium.JavascriptExecutor js = (org.openqa.selenium.JavascriptExecutor) driver
+        SeleniumProvider sp = new SeleniumProvider(driver)
+        Tyro.configure {
+            it.provider = sp
+            it.identifiers = new WebIdentifiers()
+        }
+        Config.componentTypes.addAll([Div, Button])
+
+        when(js.executeScript(anyString())).thenReturn(
+                '[{"id":"d1","node":"div"}]',
+                'false',
+                'Div'
+        )
+
+        List<Component> components = sp.findAll(Component, By.expression('div'))
+        Button wrongType = components[0] as Button
+        assertThat(wrongType.available(), is(false))
     }
 }

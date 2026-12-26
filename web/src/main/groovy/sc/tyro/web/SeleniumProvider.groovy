@@ -372,7 +372,7 @@ class SeleniumProvider implements Provider {
         if (v == '__TYRO_MISSING__') {
             String bootstrap = registeredScripts.empty
                     ? TYRO_JS
-                    : TYRO_JS + '\n' + registeredScripts.join(';\n')
+                    : TYRO_JS + '\n' + registeredScripts.collect { "(function() {\n${it}\n})();" }.join('\n')
             js.executeScript(bootstrap)
             return execute(id, expression)
         }
@@ -403,7 +403,7 @@ class SeleniumProvider implements Provider {
             if (components == null) {
                 components = meta.metaInfos().collect { MetaInfo info ->
                     IdProvider preloaded = { [info] } as IdProvider
-                    CachedMetaData cached = (verified || type == Component)
+                    CachedMetaData cached = verified
                             ? new CachedMetaData(metaInfo: info, idProvider: preloaded)
                             : new CachedMetaData(idProvider: preloaded)
                     new Component(provider, cached).asType(type)

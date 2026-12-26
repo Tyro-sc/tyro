@@ -67,7 +67,7 @@ class GroovyExtensions {
         if (!values) {
             return
         }
-        Map<Object, Item> itemsByValue = indexItemsByValue(component.items())
+        Map<Object, Item> itemsByValue = findItemsByValues(component.items(), values)
         values.each { value ->
             Item item = itemsByValue.get(value)
             if (item == null) {
@@ -95,7 +95,7 @@ class GroovyExtensions {
         if (!values) {
             return
         }
-        Map<Object, Item> itemsByValue = indexItemsByValue(component.items())
+        Map<Object, Item> itemsByValue = findItemsByValues(component.items(), values)
         values.each { value ->
             Item item = itemsByValue.get(value)
             if (item == null) {
@@ -119,12 +119,20 @@ class GroovyExtensions {
         }
     }
 
-    private static Map<Object, Item> indexItemsByValue(List<? extends Item> items) {
-        Map<Object, Item> byValue = new LinkedHashMap<>(items.size() * 2)
+    private static Map<Object, Item> findItemsByValues(List<? extends Item> items, String... values) {
+        Set<Object> remaining = new HashSet<>(Arrays.asList(values))
+        Map<Object, Item> found = new LinkedHashMap<>(remaining.size() * 2)
         for (Item item : items) {
-            byValue.putIfAbsent(item.value(), item)
+            Object raw = item.value()
+            Object key = raw instanceof GString ? raw.toString() : raw
+            if (remaining.remove(key)) {
+                found.putIfAbsent(key, item)
+                if (remaining.empty) {
+                    break
+                }
+            }
         }
-        return byValue
+        return found
     }
 
     // ====================================================================
