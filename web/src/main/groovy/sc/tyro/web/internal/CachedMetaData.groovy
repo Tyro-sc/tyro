@@ -63,10 +63,18 @@ class CachedMetaData implements MetaDataProvider {
             if (config.componentTypes.empty) {
                 return null
             }
-            String checks = config.componentTypes.collect { Class<Component> type ->
-                "if (${identifyingExpression(type)}) return ${JsonOutput.toJson(type.simpleName)};"
-            }.join(' ')
-            return provider.eval(id, "(() => { ${checks} return null; })()")
+            try {
+                String checks = config.componentTypes.collect { Class<Component> type ->
+                    String expr = identifyingExpression(type).trim()
+                    if (expr.endsWith(';')) {
+                        expr = expr.substring(0, expr.length() - 1)
+                    }
+                    "if (${expr}) return ${JsonOutput.toJson(type.simpleName)};"
+                }.join(' ')
+                return provider.eval(id, "(() => { ${checks} return null; })()")
+            } catch (ComponentException ignored) {
+                // Fall back to sequential lookup so an earlier matching type still resolves
+            }
         }
         Class<Component> type = config.componentTypes.find {
             provider.check(id, identifyingExpression(it))

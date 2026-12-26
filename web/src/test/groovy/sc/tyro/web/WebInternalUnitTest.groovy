@@ -393,4 +393,44 @@ class WebInternalUnitTest {
             WebIdentifiers.factories.remove(CustomIdentifier)
         }
     }
+
+    @Test
+    @DisplayName("Should strip trailing semicolons in batched mismatch lookup and fall back on unhandled later @Identifier")
+    void cachedMetaDataSemicolonAndUnhandledFallback() {
+        WebDriver driver = mock(WebDriver, withSettings().extraInterfaces(org.openqa.selenium.JavascriptExecutor))
+        org.openqa.selenium.JavascriptExecutor js = (org.openqa.selenium.JavascriptExecutor) driver
+        SeleniumProvider sp = new SeleniumProvider(driver)
+        Tyro.configure {
+            it.provider = sp
+            it.identifiers = new WebIdentifiers()
+        }
+
+        // Case 1: semicolon-terminated custom predicate must not produce 'if (...;)'
+        WebIdentifiers.factories[CustomIdentifier] = { CustomIdentifier ann -> "Boolean(it.dataset.custom === '${ann.value()}');" }
+        try {
+            Config.componentTypes.addAll([Div, UnhandledIdentifierComponent])
+            IdProvider idProvider = mock(IdProvider)
+            when(idProvider.metaInfos()).thenReturn([new MetaInfo(id: 'el-1', node: 'div')])
+            when(js.executeScript(anyString())).thenReturn('false', 'Div')
+
+            CachedMetaData meta = new CachedMetaData(idProvider: idProvider)
+            ComponentException ex = assertThrows(ComponentException, { meta.metaInfo(new Button()) })
+            assertThat(ex.message, is("Expected a Button for component with id 'el-1', but was: Div"))
+
+            org.mockito.ArgumentCaptor<String> captor = org.mockito.ArgumentCaptor.forClass(String)
+            verify(js, times(2)).executeScript((String) captor.capture())
+            assertThat(captor.allValues[1], not(containsString(';)')))
+        } finally {
+            WebIdentifiers.factories.remove(CustomIdentifier)
+        }
+
+        // Case 2: unhandled later @Identifier falls back to sequential lookup so earlier Div still matches
+        reset(js)
+        when(js.executeScript(anyString())).thenReturn('false', 'true')
+        IdProvider idProvider2 = mock(IdProvider)
+        when(idProvider2.metaInfos()).thenReturn([new MetaInfo(id: 'el-2', node: 'div')])
+        CachedMetaData meta2 = new CachedMetaData(idProvider: idProvider2)
+        ComponentException ex2 = assertThrows(ComponentException, { meta2.metaInfo(new Button()) })
+        assertThat(ex2.message, is("Expected a Button for component with id 'el-2', but was: Div"))
+    }
 }

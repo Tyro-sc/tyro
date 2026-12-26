@@ -247,5 +247,13 @@ class ItemMatcherTest {
         when(cmp.items()).thenReturn([arrActual as Item])
         assertTrue(new ItemMatcher(arrExpected).matches(cmp))
         assertThat(arrActual.calls, is(1))
+
+        // Map-valued items (Groovy map.class reads 'class' entry, must use getClass())
+        Item mapActual = mock(Item)
+        Item mapExpected = mock(Item)
+        when(mapActual.value()).thenReturn([code: 'a'])
+        when(mapExpected.value()).thenReturn([code: 'a'])
+        when(cmp.items()).thenReturn([mapActual])
+        assertTrue(new ItemMatcher(mapExpected).matches(cmp))
     }
 }

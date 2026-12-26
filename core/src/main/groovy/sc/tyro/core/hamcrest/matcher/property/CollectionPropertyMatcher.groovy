@@ -175,7 +175,7 @@ abstract class CollectionPropertyMatcher<S, E> extends PropertyMatcher<S> {
     }
 
     private static boolean isCompositeKey(Object key) {
-        key != null && (key.class.isArray() || key instanceof Collection || key instanceof Map)
+        key != null && (key instanceof Collection || key instanceof Map || key.getClass().isArray())
     }
 
     private static Object normalizeKey(Object key) {
