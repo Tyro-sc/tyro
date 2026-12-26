@@ -110,4 +110,4 @@ jobs:
           MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-        run: ./mvnw deploy -Ppublish -DskipTests -B
+        run: ./mvnw deploy -Ppublish -DskipTests -DautoPublish=true -DwaitUntil=published -B
