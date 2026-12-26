@@ -31,6 +31,8 @@ import java.util.concurrent.TimeUnit
  */
 class Wait {
     private static final Logger LOGGER = LoggerFactory.getLogger(Wait)
+    private static final long INITIAL_INTERVAL_MILLIS = 25L
+    private static final long MAX_INTERVAL_MILLIS = 200L
 
     static void waitUntil(Closure c, Duration duration) {
         waitUntil(c, null, duration)
@@ -39,7 +41,7 @@ class Wait {
     static void waitUntil(Closure c, Matcher what, Duration duration) {
         boolean success = false
         long timeoutMillis = (duration != null) ? duration.toMillis() : TyroConfig.current().waitUntil.toMillis()
-        long intervalMillis = 200L
+        long intervalMillis = INITIAL_INTERVAL_MILLIS
         long deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(Math.max(0L, timeoutMillis))
 
         LOGGER.debug("WaitUntil: " + timeoutMillis)
@@ -61,6 +63,7 @@ class Wait {
                 break
             }
             Thread.sleep(Math.min(intervalMillis, remainingMillis))
+            intervalMillis = Math.min(intervalMillis * 2L, MAX_INTERVAL_MILLIS)
         }
 
         if (!success) {

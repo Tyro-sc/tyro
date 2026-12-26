@@ -201,5 +201,51 @@ class TyroConfigTest {
         }
         assertThat(Tyro.config().waitUntil, is(equalTo(6.seconds)))
     }
+
+    @Test
+    @DisplayName("Should cache ClassGraph scans while respecting different Identifiers and ClassLoaders")
+    void scanCaching() {
+        TyroConfig.clearScanCache()
+        long baseline = TyroConfig.scanExecutionCount()
+
+        Identifiers acceptWidget = mock(Identifiers)
+        when(acceptWidget.hasIdentifier(Widget)).thenReturn(true)
+        Identifiers rejectAll = mock(Identifiers)
+        when(rejectAll.hasIdentifier(Widget)).thenReturn(false)
+
+        // First scan executes ClassGraph once
+        Tyro.configure {
+            it.identifiers = acceptWidget
+            scan 'sc.tyro.bundle'
+        }
+        assertThat(Tyro.config().componentTypes, contains(Widget))
+        assertThat(TyroConfig.scanExecutionCount(), is(baseline + 1L))
+
+        // Second scan with different Identifiers reuses cached ClassGraph result and applies new filter
+        Tyro.resetConfig()
+        Tyro.configure {
+            it.identifiers = rejectAll
+            scan 'sc.tyro.bundle'
+        }
+        assertThat(Tyro.config().componentTypes, is(empty()))
+        assertThat(TyroConfig.scanExecutionCount(), is(baseline + 1L))
+
+        // Different context ClassLoader triggers a separate scan entry
+        ClassLoader originalCl = Thread.currentThread().contextClassLoader
+        URLClassLoader childCl = new URLClassLoader(new URL[0], originalCl)
+        try {
+            Thread.currentThread().contextClassLoader = childCl
+            Tyro.resetConfig()
+            Tyro.configure {
+                it.identifiers = acceptWidget
+                scan 'sc.tyro.bundle'
+            }
+            assertThat(Tyro.config().componentTypes, contains(Widget))
+            assertThat(TyroConfig.scanExecutionCount(), is(baseline + 2L))
+        } finally {
+            Thread.currentThread().contextClassLoader = originalCl
+            childCl.close()
+        }
+    }
 }
 

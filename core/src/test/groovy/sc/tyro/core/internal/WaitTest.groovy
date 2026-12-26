@@ -75,5 +75,17 @@ class WaitTest {
         }, Duration.ofSeconds(1))
         assert attempts.get() == 2
     }
+
+    @Test
+    @DisplayName("Should poll quickly on initial retries with adaptive backoff")
+    void waitUntilUsesShortInitialInterval() {
+        AtomicInteger attempts = new AtomicInteger(0)
+        long startNanos = System.nanoTime()
+        Wait.waitUntil({ attempts.incrementAndGet() >= 2 }, Duration.ofSeconds(1))
+        long elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos)
+
+        assert attempts.get() == 2
+        assertThat(elapsedMillis, lessThan(150L))
+    }
 }
 
