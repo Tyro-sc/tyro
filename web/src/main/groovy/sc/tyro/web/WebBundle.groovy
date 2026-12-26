@@ -21,7 +21,11 @@ import sc.tyro.core.TyroConfig
 import sc.tyro.web.internal.WebIdentifiers
 
 class WebBundle {
-    static TyroConfig init(WebDriver webDriver, @DelegatesTo(value = TyroConfig, strategy = Closure.DELEGATE_FIRST) Closure customizer = null) {
+    static void init(WebDriver webDriver) {
+        init(webDriver, null)
+    }
+
+    static TyroConfig init(WebDriver webDriver, @DelegatesTo(value = TyroConfig, strategy = Closure.DELEGATE_FIRST) Closure customizer) {
         Tyro.configure {
             provider = new SeleniumProvider(webDriver)
             screenshotProvider = new SeleniumScreenshotProvider(webDriver)

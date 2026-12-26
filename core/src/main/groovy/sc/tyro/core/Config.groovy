@@ -78,7 +78,7 @@ class Config {
     }
 
     static Collection<Class<Component>> getComponentTypes() {
-        TyroConfig.current().componentTypes
+        TyroConfig.current().mutableComponentTypes()
     }
 
     static void scan(String... packageNames) {

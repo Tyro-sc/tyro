@@ -162,6 +162,11 @@ class TyroConfig {
         Collections.unmodifiableSet(_componentTypes)
     }
 
+    @groovy.transform.PackageScope
+    Set<Class<Component>> mutableComponentTypes() {
+        _componentTypes
+    }
+
     void scan(String... packageNames) {
         if (deferScan) {
             pendingScans.add([replace: true, packages: packageNames ? Arrays.asList(packageNames) : []])

@@ -75,6 +75,11 @@ class ConfigTest {
         Config.scan()
 
         assertThat(Config.componentTypes, is(empty()))
+
+        Config.componentTypes.add(Widget)
+        assertThat(Config.componentTypes, hasSize(1))
+        Config.componentTypes.clear()
+        assertThat(Config.componentTypes, is(empty()))
     }
 
     @Test
