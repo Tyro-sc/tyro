@@ -225,8 +225,7 @@ class SeleniumProvider implements Provider {
         if (action == null) {
             throw new IllegalArgumentException('Frame action closure must not be null')
         }
-        Component frame = find(Component, expression(selector))
-        return inFrame(frame, action)
+        return enterFrame({ find(Component, expression(selector)) }, action)
     }
 
     <T> T inFrame(Component frame, Closure<T> action) {
@@ -236,11 +235,16 @@ class SeleniumProvider implements Provider {
         if (action == null) {
             throw new IllegalArgumentException('Frame action closure must not be null')
         }
+        return enterFrame({ frame }, action)
+    }
+
+    private <T> T enterFrame(Closure<Component> frameSupplier, Closure<T> action) {
         boolean entered = false
         try {
             try {
                 Wait.waitUntil({
-                    WebElement element = webDriver.findElement(org.openqa.selenium.By.id(frame.id()))
+                    Component target = frameSupplier.call()
+                    WebElement element = webDriver.findElement(org.openqa.selenium.By.id(target.id()))
                     webDriver.switchTo().frame(element)
                     entered = true
                     return true

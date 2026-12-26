@@ -83,6 +83,34 @@ class InFrameUnitTest {
     }
 
     @Test
+    @DisplayName('Should re-resolve selector on each polling attempt when an unnamed iframe is replaced')
+    void inFrameBySelectorReResolvesWhenUnnamedFrameIsReplaced() {
+        WebDriver driver = mockWebDriver()
+        WebDriver.TargetLocator targetLocator = mock(WebDriver.TargetLocator)
+        WebElement replacementElement = mock(WebElement)
+        when(driver.switchTo()).thenReturn(targetLocator)
+        when(((JavascriptExecutor) driver).executeScript(anyString()))
+                .thenReturn('[{"id":"gen-1","node":"iframe"}]')
+                .thenReturn('[{"id":"gen-2","node":"iframe"}]')
+        when(driver.findElement(org.openqa.selenium.By.id('gen-1')))
+                .thenThrow(new NoSuchElementException('removed unnamed iframe'))
+        when(driver.findElement(org.openqa.selenium.By.id('gen-2')))
+                .thenReturn(replacementElement)
+
+        Tyro.configure {
+            it.provider = new SeleniumProvider(driver)
+            it.waitUntil = Duration.ofSeconds(1)
+        }
+
+        String result = inFrame('iframe.dynamic') { 'replaced' }
+
+        assertThat(result, is('replaced'))
+        InOrder order = inOrder(targetLocator)
+        order.verify(targetLocator).frame(replacementElement)
+        order.verify(targetLocator).parentFrame()
+    }
+
+    @Test
     @DisplayName('Should switch into frame by Component and restore parentFrame')
     void inFrameByComponentSwitchesAndRestoresParentFrame() {
         WebDriver driver = mockWebDriver()
@@ -259,6 +287,8 @@ class InFrameUnitTest {
         Tyro.configure { it.provider = provider }
         Component frame = new Component(provider, mock(MetaDataProvider))
 
+        assertThrows(IllegalArgumentException) { inFrame(null) { 'x' } }
+        assertThrows(IllegalArgumentException) { provider.inFrame(null) { 'x' } }
         assertThrows(IllegalArgumentException) { inFrame((String) null) { 'x' } }
         assertThrows(IllegalArgumentException) { inFrame('   ') { 'x' } }
         assertThrows(IllegalArgumentException) { inFrame('#ok', null) }
