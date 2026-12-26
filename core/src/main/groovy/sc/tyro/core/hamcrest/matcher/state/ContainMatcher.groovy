@@ -47,6 +47,6 @@ class ContainMatcher extends StateMatcher<Component> {
 
     @Override
     void describeTo(Description description) {
-        description.appendText("containing ${components}")
+        description.appendText("contain ${components}")
     }
 }

@@ -75,9 +75,10 @@ class ComponentsTest {
         assert !form.contains(button)
 
         form.should {
-            be containing(email)
-            be containing([email])
-            be not(containing(button))
+            contain email
+            contain([email])
+            notContain button
+            notContain([button])
         }
         waitUntil({ form.contains(email) })
     }

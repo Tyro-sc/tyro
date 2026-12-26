@@ -86,11 +86,9 @@ class Matchers {
 
     static Matcher<ValiditySupport> invalid() { new InvalidMatcher() }
 
-    static Matcher<Component> containing(Component... components) { new ContainMatcher(components) }
+    static Matcher<Component> contain(Component... components) { new ContainMatcher(components) }
 
-    static Matcher<Component> containing(Collection<? extends Component> components) { new ContainMatcher(components) }
-
-    static Matcher<Component> contain(Component... components) { containing(components) }
+    static Matcher<Component> contain(Collection<? extends Component> components) { new ContainMatcher(components) }
 
     static Matcher<CollapseSupport> expanded() { new ExpandedMatcher() }
 
