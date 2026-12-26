@@ -235,16 +235,18 @@ class SeleniumProvider implements Provider {
         if (action == null) {
             throw new IllegalArgumentException('Frame action closure must not be null')
         }
-        try {
-            Wait.waitUntil({ frame.available() }, null)
-        } catch (AssertionError ignored) {
-            throw new ComponentException('Unable to switch to unavailable frame component')
-        }
-        WebElement element = webDriver.findElement(org.openqa.selenium.By.id(frame.id()))
         boolean entered = false
         try {
-            webDriver.switchTo().frame(element)
-            entered = true
+            try {
+                Wait.waitUntil({
+                    WebElement element = webDriver.findElement(org.openqa.selenium.By.id(frame.id()))
+                    webDriver.switchTo().frame(element)
+                    entered = true
+                    return true
+                }, null)
+            } catch (AssertionError e) {
+                throw new ComponentException('Unable to switch to unavailable frame component', e)
+            }
             return action.call()
         } finally {
             if (entered) {

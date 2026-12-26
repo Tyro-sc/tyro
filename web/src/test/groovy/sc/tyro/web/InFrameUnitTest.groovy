@@ -20,10 +20,10 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.mockito.InOrder
 import org.openqa.selenium.JavascriptExecutor
+import org.openqa.selenium.NoSuchElementException
 import org.openqa.selenium.NoSuchFrameException
 import org.openqa.selenium.WebDriver
 import org.openqa.selenium.WebElement
-import sc.tyro.core.By
 import sc.tyro.core.ComponentException
 import sc.tyro.core.MetaDataProvider
 import sc.tyro.core.MetaInfo
@@ -101,6 +101,36 @@ class InFrameUnitTest {
         int result = inFrame(frame) { 42 }
 
         assertThat(result, is(42))
+        InOrder order = inOrder(targetLocator)
+        order.verify(targetLocator).frame(frameElement)
+        order.verify(targetLocator).parentFrame()
+    }
+
+    @Test
+    @DisplayName('Should poll for live frame element when a previously resolved Component is remounted with the same ID')
+    void inFrameByComponentPollsLiveElementWhenRemountedWithSameId() {
+        WebDriver driver = mockWebDriver()
+        WebDriver.TargetLocator targetLocator = mock(WebDriver.TargetLocator)
+        WebElement frameElement = mock(WebElement)
+        when(driver.switchTo()).thenReturn(targetLocator)
+        when(driver.findElement(org.openqa.selenium.By.id('remount-frame')))
+                .thenThrow(new NoSuchElementException('temporarily removed'))
+                .thenReturn(frameElement)
+
+        SeleniumProvider provider = new SeleniumProvider(driver)
+        Tyro.configure {
+            it.provider = provider
+            it.waitUntil = Duration.ofSeconds(1)
+        }
+
+        MetaDataProvider meta = mock(MetaDataProvider)
+        Component frame = new Component(provider, meta)
+        when(meta.metaInfo(frame)).thenReturn(new MetaInfo(id: 'remount-frame', node: 'iframe'))
+
+        String result = inFrame(frame) { 'remounted' }
+
+        assertThat(result, is('remounted'))
+        verify(driver, times(2)).findElement(org.openqa.selenium.By.id('remount-frame'))
         InOrder order = inOrder(targetLocator)
         order.verify(targetLocator).frame(frameElement)
         order.verify(targetLocator).parentFrame()
