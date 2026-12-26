@@ -4,20 +4,91 @@ on:
   release:
     types: [ published ]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to publish (e.g. v1.8.0 or 1.8.0)'
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.release.tag_name || inputs.tag || github.ref }}
   cancel-in-progress: false
 
 jobs:
+  validate:
+    name: Validate Release Tag and Version
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+    steps:
+      - name: Resolve release tag
+        id: resolve
+        run: |
+          TAG="${{ github.event.release.tag_name || inputs.tag }}"
+          if [ -z "${TAG}" ]; then
+            echo "::error::A release tag is required."
+            exit 1
+          fi
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ steps.resolve.outputs.tag }}
+
+      - name: Verify non-SNAPSHOT version matches release tag
+        run: |
+          TAG="${{ steps.resolve.outputs.tag }}"
+          EXPECTED_VERSION="${TAG#v}"
+          POM_VERSION=$(python3 -c '
+          import xml.etree.ElementTree as ET
+          ns = {"m": "http://maven.apache.org/POM/4.0.0"}
+          print(ET.parse("pom.xml").getroot().findtext("m:version", namespaces=ns).strip())
+          ')
+          echo "Tag: ${TAG} (expected version: ${EXPECTED_VERSION})"
+          echo "POM version: ${POM_VERSION}"
+          if [[ "${POM_VERSION}" == *-SNAPSHOT ]]; then
+            echo "::error::Refusing to publish SNAPSHOT version ${POM_VERSION}."
+            exit 1
+          fi
+          if [ "${POM_VERSION}" != "${EXPECTED_VERSION}" ]; then
+            echo "::error::POM version (${POM_VERSION}) does not match release tag (${TAG})."
+            exit 1
+          fi
+
+  test:
+    name: Verify (${{ matrix.browser }})
+    needs: validate
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [ chrome, firefox ]
+    env:
+      browser: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ needs.validate.outputs.tag }}
+
+      - uses: actions/setup-java@v6
+        with:
+          java-version: 17
+          distribution: 'liberica'
+          cache: 'maven'
+
+      - run: ./mvnw clean package -B
+
   publish:
     name: Build, Sign, and Publish
+    needs: [ validate, test ]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ needs.validate.outputs.tag }}
 
       - uses: actions/setup-java@v6
         with:
@@ -35,4 +106,4 @@ jobs:
           MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-        run: ./mvnw deploy -Ppublish -DskipTests -Dgpg.passphrase="$MAVEN_GPG_PASSPHRASE" -B
+        run: ./mvnw deploy -Ppublish -DskipTests -B

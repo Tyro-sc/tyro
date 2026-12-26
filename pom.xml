@@ -69,7 +69,6 @@
         <maven-source-plugin.version>3.5.0</maven-source-plugin.version>
         <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
         <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
-        <groovydoc-maven-plugin.version>2.1</groovydoc-maven-plugin.version>
         <license-maven-plugin.version>5.1.2</license-maven-plugin.version>
         <maven-antrun-plugin.version>3.1.0</maven-antrun-plugin.version>
         <codenarc.version>4.0.0</codenarc.version>
@@ -186,6 +185,7 @@
                                     <taskdef name="codenarc" classname="org.codenarc.ant.CodeNarcTask" classpathref="maven.plugin.classpath"/>
                                     <mkdir dir="${project.build.directory}/codenarc"/>
                                     <codenarc ruleSetFiles="file:${maven.multiModuleProjectDirectory}/codenarc/ruleset.groovy"
+                                              failOnError="true"
                                               maxPriority1Violations="0"
                                               maxPriority2Violations="0">
                                         <fileset dir="${project.basedir}/src/main/groovy">
@@ -318,16 +318,36 @@
                         </executions>
                     </plugin>
                     <plugin>
-                        <groupId>com.bluetrainsoftware.maven</groupId>
-                        <artifactId>groovydoc-maven-plugin</artifactId>
-                        <version>${groovydoc-maven-plugin.version}</version>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-antrun-plugin</artifactId>
+                        <version>${maven-antrun-plugin.version}</version>
                         <executions>
                             <execution>
                                 <id>attach-docs</id>
                                 <phase>package</phase>
                                 <goals>
-                                    <goal>attach-docs</goal>
+                                    <goal>run</goal>
                                 </goals>
+                                <configuration>
+                                    <target xmlns:if="ant:if">
+                                        <available file="${project.basedir}/src/main/groovy" type="dir" property="has.groovy.sources"/>
+                                        <sequential if:set="has.groovy.sources">
+                                            <taskdef name="groovydoc" classname="org.codehaus.groovy.ant.Groovydoc" classpathref="maven.plugin.classpath"/>
+                                            <mkdir dir="${project.build.directory}/groovydoc"/>
+                                            <groovydoc destdir="${project.build.directory}/groovydoc"
+                                                       sourcepath="${project.basedir}/src/main/groovy"
+                                                       packagenames="**.*"
+                                                       windowtitle="${project.name} ${project.version}"
+                                                       doctitle="${project.name} ${project.version}"
+                                                       use="true"/>
+                                            <jar destfile="${project.build.directory}/${project.build.finalName}-javadoc.jar"
+                                                 basedir="${project.build.directory}/groovydoc"/>
+                                            <attachartifact file="${project.build.directory}/${project.build.finalName}-javadoc.jar"
+                                                            classifier="javadoc"
+                                                            type="jar"/>
+                                        </sequential>
+                                    </target>
+                                </configuration>
                             </execution>
                         </executions>
                     </plugin>
@@ -359,6 +379,7 @@
                         <configuration>
                             <publishingServerId>central</publishingServerId>
                             <autoPublish>true</autoPublish>
+                            <waitUntil>published</waitUntil>
                         </configuration>
                     </plugin>
                 </plugins>
