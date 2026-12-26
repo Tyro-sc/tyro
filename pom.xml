@@ -180,8 +180,13 @@
                         </goals>
                         <configuration>
                             <target xmlns:if="ant:if">
-                                <available file="${project.basedir}/src/main/groovy" type="dir" property="has.groovy.sources"/>
-                                <sequential if:set="has.groovy.sources">
+                                <condition property="run.codenarc">
+                                    <and>
+                                        <available file="${project.basedir}/src/main/groovy" type="dir"/>
+                                        <available file="${maven.multiModuleProjectDirectory}/codenarc/ruleset.groovy" type="file"/>
+                                    </and>
+                                </condition>
+                                <sequential if:set="run.codenarc">
                                     <taskdef name="codenarc" classname="org.codenarc.ant.CodeNarcTask" classpathref="maven.plugin.classpath"/>
                                     <mkdir dir="${project.build.directory}/codenarc"/>
                                     <codenarc ruleSetFiles="file:${maven.multiModuleProjectDirectory}/codenarc/ruleset.groovy"
