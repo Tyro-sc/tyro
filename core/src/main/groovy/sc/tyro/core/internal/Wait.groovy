@@ -20,7 +20,7 @@ import org.hamcrest.Matcher
 import org.hamcrest.StringDescription
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
-import sc.tyro.core.Config
+import sc.tyro.core.TyroConfig
 
 import java.time.Duration
 import java.util.concurrent.TimeUnit
@@ -38,7 +38,7 @@ class Wait {
 
     static void waitUntil(Closure c, Matcher what, Duration duration) {
         boolean success = false
-        long timeoutMillis = (duration != null) ? duration.toMillis() : Config.waitUntil.toMillis()
+        long timeoutMillis = (duration != null) ? duration.toMillis() : TyroConfig.current().waitUntil.toMillis()
         long intervalMillis = 200L
         long deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(Math.max(0L, timeoutMillis))
 
