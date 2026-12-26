@@ -142,6 +142,25 @@ class ItemMatcherTest {
         when(intItem.value()).thenReturn(1)
         when(cmp.items()).thenReturn([intItem])
         assertFalse(new ItemMatcher('1').matches(cmp))
+
+        // Groovy numeric equality: 1 == 1L and 1.0G == 1.00G
+        Item longItem = mock(Item)
+        when(longItem.value()).thenReturn(1L)
+        assertTrue(new ItemMatcher(longItem).matches(cmp))
+
+        Item decA = mock(Item)
+        Item decB = mock(Item)
+        when(decA.value()).thenReturn(1.0G)
+        when(decB.value()).thenReturn(1.00G)
+        when(cmp.items()).thenReturn([decA])
+        assertTrue(new ItemMatcher(decB).matches(cmp))
+
+        // Nullable property: null title must not match literal 'null'
+        sc.tyro.core.support.property.RowSupport grid = mock(sc.tyro.core.support.property.RowSupport)
+        sc.tyro.core.component.datagrid.Row nullRow = mock(sc.tyro.core.component.datagrid.Row)
+        when(nullRow.title()).thenReturn(null)
+        when(grid.rows()).thenReturn([nullRow])
+        assertFalse(new RowMatcher('null').matches(grid))
     }
 
     static class CountingItem extends Item {

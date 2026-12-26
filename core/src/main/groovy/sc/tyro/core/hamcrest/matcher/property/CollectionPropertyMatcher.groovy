@@ -42,9 +42,7 @@ abstract class CollectionPropertyMatcher<S, E> extends PropertyMatcher<S> {
 
     protected abstract String elementLabel(E element)
 
-    protected Object comparisonKey(E element) {
-        elementLabel(element)
-    }
+    protected abstract Object comparisonKey(E element)
 
     protected abstract String propertyName()
 
@@ -72,7 +70,29 @@ abstract class CollectionPropertyMatcher<S, E> extends PropertyMatcher<S> {
     }
 
     private static Object normalizeKey(Object key) {
-        key instanceof GString ? key.toString() : key
+        if (key instanceof GString) {
+            return key.toString()
+        }
+        if (key instanceof Number) {
+            if (key instanceof Double && (key.isNaN() || key.isInfinite())) {
+                return key
+            }
+            if (key instanceof Float && (key.isNaN() || key.isInfinite())) {
+                return Double.valueOf(key.doubleValue())
+            }
+            BigDecimal bd
+            if (key instanceof BigDecimal) {
+                bd = (BigDecimal) key
+            } else if (key instanceof BigInteger) {
+                bd = new BigDecimal((BigInteger) key)
+            } else if (key instanceof Integer || key instanceof Long || key instanceof Short || key instanceof Byte) {
+                bd = BigDecimal.valueOf(key.longValue())
+            } else {
+                bd = BigDecimal.valueOf(key.doubleValue())
+            }
+            return bd.compareTo(BigDecimal.ZERO) == 0 ? BigDecimal.ZERO : bd.stripTrailingZeros()
+        }
+        return key
     }
 
     @Override

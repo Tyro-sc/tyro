@@ -33,23 +33,23 @@ import static sc.tyro.web.internal.WebIdentifiers.identifyingExpression
  */
 class CachedMetaData implements MetaDataProvider {
     private MetaInfo metaInfo
+    private Class<? extends Component> verifiedType
     private IdProvider idProvider
 
     @Override
     MetaInfo metaInfo(Component c) {
-        if (!metaInfo) {
-            MetaInfo info = idProvider.metaInfos()[0]
-            if (c.class != Component) {
-                TyroConfig config = TyroConfig.current()
-                Provider provider = config.provider
-                String identifyingExpr = identifyingExpression(c.class)
-                if (!provider.check(info.id, identifyingExpr)) {
-                    String actualType = findMatchingTypeName(provider, config, info.id)
-                    throw new ComponentException("Expected a ${c.class.simpleName} for component with id '${info.id}', but was: ${actualType ?: 'unknown'}")
-                }
+        MetaInfo info = metaInfo ?: idProvider.metaInfos()[0]
+        if (c.class != Component && verifiedType != c.class) {
+            TyroConfig config = TyroConfig.current()
+            Provider provider = config.provider
+            String identifyingExpr = identifyingExpression(c.class)
+            if (!provider.check(info.id, identifyingExpr)) {
+                String actualType = findMatchingTypeName(provider, config, info.id)
+                throw new ComponentException("Expected a ${c.class.simpleName} for component with id '${info.id}', but was: ${actualType ?: 'unknown'}")
             }
-            metaInfo = info
+            verifiedType = c.class
         }
+        metaInfo = info
         return metaInfo
     }
 

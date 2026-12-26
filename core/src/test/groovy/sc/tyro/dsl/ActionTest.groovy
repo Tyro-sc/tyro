@@ -556,7 +556,7 @@ class ActionTest {
     }
 
     @Test
-    @DisplayName("Should fetch component.items() only once when selecting or unselecting multiple values or items")
+    @DisplayName("Should resolve each select/unselect argument before acting without redundant items() re-checks")
     void selectAndUnselectFetchesItemsOnce() {
         ListBox listBox = mock(ListBox)
         Item item1 = mock(Item)
@@ -567,31 +567,15 @@ class ActionTest {
         when(item2.enabled()).thenReturn(true)
         when(item1.value()).thenReturn('v1')
         when(item2.value()).thenReturn('v2')
-        when(listBox.items()).thenReturn([item1, item2])
 
+        // Dynamic option added after selecting v1: v2 only exists on the second items() call
+        when(listBox.items()).thenReturn([item1], [item1, item2])
         when(item1.selected()).thenReturn(false)
         when(item2.selected()).thenReturn(false)
         on listBox select 'v1', 'v2'
-        verify(listBox, times(1)).items()
+        verify(listBox, times(2)).items()
 
-        reset(listBox)
-        when(listBox.items()).thenReturn([item1, item2])
-        on listBox select item1, item2
-        verify(listBox, times(1)).items()
-
-        reset(listBox)
-        when(listBox.items()).thenReturn([item1, item2])
-        when(item1.selected()).thenReturn(true)
-        when(item2.selected()).thenReturn(true)
-        on listBox unselect 'v1', 'v2'
-        verify(listBox, times(1)).items()
-
-        reset(listBox)
-        when(listBox.items()).thenReturn([item1, item2])
-        on listBox unselect item1, item2
-        verify(listBox, times(1)).items()
-
-        // GString value normalization and short-circuiting on first match
+        // Single-value GString match + short-circuiting on first match
         String dynamic = 'first'
         Item gstringItem = mock(Item)
         Item untouchedItem = mock(Item)
@@ -607,5 +591,12 @@ class ActionTest {
         verify(listBox, times(1)).items()
         verify(gstringItem, times(1)).value()
         verify(untouchedItem, never()).value()
+
+        // Unselect single value fetches items() once
+        reset(listBox)
+        when(listBox.items()).thenReturn([item1, item2])
+        when(item1.selected()).thenReturn(true)
+        on listBox unselect 'v1'
+        verify(listBox, times(1)).items()
     }
 }

@@ -49,6 +49,11 @@ class DescriptionsMatcher extends CollectionPropertyMatcher<DescriptionList, Des
     }
 
     @Override
+    protected Object comparisonKey(DescriptionDetail element) {
+        element.text()
+    }
+
+    @Override
     protected String propertyName() {
         "description(s) for '${term}'"
     }

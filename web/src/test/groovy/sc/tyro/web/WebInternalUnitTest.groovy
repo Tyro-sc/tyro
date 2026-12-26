@@ -326,13 +326,14 @@ class WebInternalUnitTest {
         org.mockito.ArgumentCaptor<String> scriptCaptor = org.mockito.ArgumentCaptor.forClass(String)
         verify(js, times(3)).executeScript((String) scriptCaptor.capture())
         String bootstrapScript = scriptCaptor.allValues[1]
-        assertThat(bootstrapScript, containsString('(function() {'))
+        assertThat(bootstrapScript, containsString('return (async function() {'))
+        assertThat(bootstrapScript, containsString('await (function() {'))
         assertThat(bootstrapScript, containsString('window.__a = 1;'))
         assertThat(bootstrapScript, containsString('window.__b = 2;'))
     }
 
     @Test
-    @DisplayName("Should still validate @CssIdentifier when casting generic findAll(Component, By) result")
+    @DisplayName("Should still validate @CssIdentifier when casting findAll results to a different component type")
     void genericFindAllByValidatesOnCast() {
         WebDriver driver = mock(WebDriver, withSettings().extraInterfaces(org.openqa.selenium.JavascriptExecutor))
         org.openqa.selenium.JavascriptExecutor js = (org.openqa.selenium.JavascriptExecutor) driver
@@ -346,11 +347,22 @@ class WebInternalUnitTest {
         when(js.executeScript(anyString())).thenReturn(
                 '[{"id":"d1","node":"div"}]',
                 'false',
+                'Div',
+                '[{"id":"d2","node":"div"}]',
+                'false',
                 'Div'
         )
 
         List<Component> components = sp.findAll(Component, By.expression('div'))
         Button wrongType = components[0] as Button
         assertThat(wrongType.available(), is(false))
+
+        // Selector-verified findAll(Div) must also revalidate when cast to a different type (Button)
+        List<Div> divs = sp.findAll(Div)
+        Button castFromDiv = divs[0] as Button
+        assertThat(castFromDiv.available(), is(false))
+        // Returned list must remain mutable for caller compatibility
+        divs.clear()
+        assertThat(divs, is(empty()))
     }
 }

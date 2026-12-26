@@ -67,12 +67,12 @@ class SeleniumProvider implements Provider {
     <T extends Component> List<T> findAll(Class<T> clazz) {
         Map<Class, String> selectors = findSelectorsFor(clazz)
         if (selectors.empty) {
-            return Collections.emptyList()
+            return new ArrayList<>()
         }
         if (selectors.size() == 1) {
             Map.Entry<Class, String> entry = selectors.entrySet().iterator().next()
             Components components = new Components(this, entry.key, new CachedMetaData(idProvider: new DomIdProvider(expression(entry.value), false)), true)
-            return components.list() as List<T>
+            return new ArrayList<>(components.list() as List<T>)
         }
         List<Map.Entry<Class, String>> entries = new ArrayList<>(selectors.entrySet())
         List<String> selectorList = entries.collect { it.value }
@@ -83,10 +83,10 @@ class SeleniumProvider implements Provider {
             infos.each { Map raw ->
                 MetaInfo info = new MetaInfo(id: raw.id, node: raw.node)
                 IdProvider preloaded = { [info] } as IdProvider
-                result.add((T) new Component(this, new CachedMetaData(metaInfo: info, idProvider: preloaded)).asType(entry.key))
+                result.add((T) new Component(this, new CachedMetaData(metaInfo: info, verifiedType: entry.key, idProvider: preloaded)).asType(entry.key))
             }
         }
-        return Collections.unmodifiableList(result)
+        return result
     }
 
     @Override
@@ -372,7 +372,9 @@ class SeleniumProvider implements Provider {
         if (v == '__TYRO_MISSING__') {
             String bootstrap = registeredScripts.empty
                     ? TYRO_JS
-                    : TYRO_JS + '\n' + registeredScripts.collect { "(function() {\n${it}\n})();" }.join('\n')
+                    : TYRO_JS + '\nreturn (async function() {\n' +
+                      registeredScripts.collect { "await (function() {\n${it}\n})();" }.join('\n') +
+                      '\n})();'
             js.executeScript(bootstrap)
             return execute(id, expression)
         }
@@ -404,7 +406,7 @@ class SeleniumProvider implements Provider {
                 components = meta.metaInfos().collect { MetaInfo info ->
                     IdProvider preloaded = { [info] } as IdProvider
                     CachedMetaData cached = verified
-                            ? new CachedMetaData(metaInfo: info, idProvider: preloaded)
+                            ? new CachedMetaData(metaInfo: info, verifiedType: type, idProvider: preloaded)
                             : new CachedMetaData(idProvider: preloaded)
                     new Component(provider, cached).asType(type)
                 } as List<T>

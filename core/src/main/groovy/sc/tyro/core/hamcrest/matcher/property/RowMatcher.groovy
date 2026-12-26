@@ -45,6 +45,11 @@ class RowMatcher extends CollectionPropertyMatcher<RowSupport, Row> {
     }
 
     @Override
+    protected Object comparisonKey(Row element) {
+        element.title()
+    }
+
+    @Override
     protected String propertyName() {
         'row(s)'
     }

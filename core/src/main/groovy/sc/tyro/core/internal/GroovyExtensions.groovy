@@ -64,12 +64,8 @@ class GroovyExtensions {
     // ====================================================================
 
     static void select(Selectable component, String... values) {
-        if (!values) {
-            return
-        }
-        Map<Object, Item> itemsByValue = findItemsByValues(component.items(), values)
         values.each { value ->
-            Item item = itemsByValue.get(value)
+            Item item = component.items().find { it.value() == value }
             if (item == null) {
                 throw new ComponentException("Item with value '${value}' is not contained by ${component.class.simpleName} ${component}")
             }
@@ -78,12 +74,8 @@ class GroovyExtensions {
     }
 
     static void select(Selectable component, Item... items) {
-        if (!items) {
-            return
-        }
-        List<? extends Item> availableItems = component.items()
         items.each { item ->
-            if (availableItems.contains(item)) {
+            if (component.items().contains(item)) {
                 Tyro.select(item)
             } else {
                 throw new ComponentException("${item.class.simpleName} ${item} is not contained by ${component.class.simpleName} ${component}")
@@ -92,12 +84,8 @@ class GroovyExtensions {
     }
 
     static void unselect(UnSelectable component, String... values) {
-        if (!values) {
-            return
-        }
-        Map<Object, Item> itemsByValue = findItemsByValues(component.items(), values)
         values.each { value ->
-            Item item = itemsByValue.get(value)
+            Item item = component.items().find { it.value() == value }
             if (item == null) {
                 throw new ComponentException("Item with value '${value}' is not contained by ${component.class.simpleName} ${component}")
             }
@@ -106,33 +94,13 @@ class GroovyExtensions {
     }
 
     static void unselect(UnSelectable component, Item... items) {
-        if (!items) {
-            return
-        }
-        List<? extends Item> availableItems = component.items()
         items.each { item ->
-            if (availableItems.contains(item)) {
+            if (component.items().contains(item)) {
                 Tyro.unselect(item)
             } else {
                 throw new ComponentException("${item.class.simpleName} ${item} is not contained by ${component.class.simpleName} ${component}")
             }
         }
-    }
-
-    private static Map<Object, Item> findItemsByValues(List<? extends Item> items, String... values) {
-        Set<Object> remaining = new HashSet<>(Arrays.asList(values))
-        Map<Object, Item> found = new LinkedHashMap<>(remaining.size() * 2)
-        for (Item item : items) {
-            Object raw = item.value()
-            Object key = raw instanceof GString ? raw.toString() : raw
-            if (remaining.remove(key)) {
-                found.putIfAbsent(key, item)
-                if (remaining.empty) {
-                    break
-                }
-            }
-        }
-        return found
     }
 
     // ====================================================================
