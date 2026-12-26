@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Outer Frame</title>
+</head>
+<body>
+<h1>Outer Frame</h1>
+<label for="outer-input">Outer Input</label>
+<input id="outer-input" type="text"/>
+<button id="outer-btn" onclick="document.getElementById('outer-status').textContent = 'Outer: ' + document.getElementById('outer-input').value">Outer Action</button>
+<span id="outer-status">Outer idle</span>
+
+<iframe id="inner-frame" src="iframe-inner.html" width="500" height="250"></iframe>
+</body>
+</html>
