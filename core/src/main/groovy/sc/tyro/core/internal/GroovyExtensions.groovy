@@ -23,6 +23,7 @@ import sc.tyro.core.component.Item
 import sc.tyro.core.hamcrest.PropertyMatcher
 import sc.tyro.core.hamcrest.StateMatcher
 import sc.tyro.core.hamcrest.matcher.property.*
+import sc.tyro.core.hamcrest.matcher.state.ContainMatcher
 import sc.tyro.core.input.Key
 import sc.tyro.core.input.MouseModifiers
 import sc.tyro.core.support.Selectable
@@ -32,6 +33,7 @@ import java.time.Duration
 
 import static java.time.Duration.ofSeconds
 import static org.hamcrest.Matchers.is
+import static org.hamcrest.Matchers.not
 import static sc.tyro.core.Tyro.waitUntil
 import static sc.tyro.core.hamcrest.Matchers.has
 import static sc.tyro.core.input.MouseModifiers.*
@@ -163,8 +165,20 @@ class GroovyExtensions {
         component.addBlock(is(matcher.getDeclaredConstructor().newInstance()))
     }
 
-    static void be(Component component, Matcher matcher) {
-        component.addBlock(is(matcher))
+    static void contain(Component component, Component... components) {
+        component.addBlock(new ContainMatcher(components))
+    }
+
+    static void contain(Component component, Collection<? extends Component> components) {
+        component.addBlock(new ContainMatcher(components))
+    }
+
+    static void notContain(Component component, Component... components) {
+        component.addBlock(not(new ContainMatcher(components)))
+    }
+
+    static void notContain(Component component, Collection<? extends Component> components) {
+        component.addBlock(not(new ContainMatcher(components)))
     }
 
     static void have(Component component, PropertyMatcher matcher) {

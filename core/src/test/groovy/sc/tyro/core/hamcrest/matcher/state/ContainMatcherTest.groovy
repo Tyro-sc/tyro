@@ -46,21 +46,20 @@ class ContainMatcherTest {
         when(container.contains(cmp_1)).thenReturn(true)
         when(container.contains(cmp_2)).thenReturn(true)
 
-        assertThat(container, containing(cmp_1, cmp_2))
-        assertThat(container, containing([cmp_1, cmp_2]))
         assertThat(container, contain(cmp_1, cmp_2))
+        assertThat(container, contain([cmp_1, cmp_2]))
 
         when(container.contains(cmp_2)).thenReturn(false)
 
-        assertThat(container, not(containing(cmp_2)))
-        assertThat(container, not(containing(cmp_1, cmp_2)))
+        assertThat(container, not(contain(cmp_2)))
+        assertThat(container, not(contain(cmp_1, cmp_2)))
 
-        Error error = assertThrows(AssertionError, { assertThat(container, containing(cmp_1, cmp_2)) })
-        assertThat(error.message, is('\nExpected: containing [Component:1, Component:2]\n     but: does not contain expected component(s): [Component:2]'))
+        Error error = assertThrows(AssertionError, { assertThat(container, contain(cmp_1, cmp_2)) })
+        assertThat(error.message, is('\nExpected: contain [Component:1, Component:2]\n     but: does not contain expected component(s): [Component:2]'))
     }
 
     @Test
-    @DisplayName("Should be stateless and defensively copy expected components")
+    @DisplayName("Should be stateless across retries and defensively copy expected components")
     void statelessAndDefensiveCopy() {
         Component container = mock(Component)
         Component cmp_1 = mock(Component)
@@ -68,14 +67,20 @@ class ContainMatcherTest {
 
         when(cmp_1.toString()).thenReturn("Component:1")
         when(cmp_2.toString()).thenReturn("Component:2")
-        when(container.contains(cmp_1)).thenReturn(true)
+        when(container.contains(cmp_1)).thenReturn(false)
         when(container.contains(cmp_2)).thenReturn(false)
 
         List<Component> expected = new ArrayList<>([cmp_1])
         ContainMatcher matcher = new ContainMatcher(expected)
         expected.add(cmp_2)
 
-        assertThat(matcher.toString(), is('containing [Component:1]'))
+        assertThat(matcher.toString(), is('contain [Component:1]'))
+
+        Error error = assertThrows(AssertionError, { assertThat(container, matcher) })
+        assertThat(error.message, is('\nExpected: contain [Component:1]\n     but: does not contain expected component(s): [Component:1]'))
+
+        when(container.contains(cmp_1)).thenReturn(true)
         assertThat(container, matcher)
+        assertThat(matcher.toString(), is('contain [Component:1]'))
     }
 }

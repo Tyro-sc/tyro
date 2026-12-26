@@ -26,7 +26,6 @@ import sc.tyro.core.component.field.RangeField
 import sc.tyro.core.component.field.TextField
 import sc.tyro.core.support.state.CollapseSupport
 
-import static org.hamcrest.MatcherAssert.assertThat
 import static org.junit.jupiter.api.Assertions.assertThrows
 import static org.mockito.Mockito.*
 import static sc.tyro.core.Tyro.*
@@ -232,17 +231,15 @@ class StateTest {
         when(cmp_1.provider.contains(cmp_1, cmp_3)).thenReturn(false)
 
         cmp_1.should {
-            be containing(cmp_2)
-            be containing([cmp_2])
-            be not(containing(cmp_3))
-            be not(containing(cmp_2, cmp_3))
+            contain cmp_2
+            contain([cmp_2])
+            notContain cmp_3
+            notContain([cmp_3])
+            notContain cmp_2, cmp_3
         }
 
-        assertThat(cmp_1, containing(cmp_2))
-        assertThat(cmp_1, not(containing(cmp_3)))
-
-        assertThrows(AssertionError, { cmp_1.should { be containing(cmp_2, cmp_3) } })
-        assertThrows(AssertionError, { cmp_1.should { be not(containing(cmp_2)) } })
+        assertThrows(AssertionError, { cmp_1.should { contain cmp_2, cmp_3 } })
+        assertThrows(AssertionError, { cmp_1.should { notContain cmp_2 } })
     }
 
     private abstract class Widget extends Component implements CollapseSupport {}
