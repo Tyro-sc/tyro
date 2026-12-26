@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>IFrame Integration Test</title>
+</head>
+<body>
+<h1>Top Level</h1>
+<button id="top-btn" onclick="document.getElementById('top-status').textContent = 'Top clicked'">Top Action</button>
+<span id="top-status">Top idle</span>
+
+<button id="add-dynamic-frame" onclick="setTimeout(function() {
+    var frame = document.createElement('iframe');
+    frame.id = 'dynamic-frame';
+    frame.src = 'iframe-inner.html';
+    document.getElementById('dynamic-container').appendChild(frame);
+}, 150)">Add Dynamic Frame</button>
+<div id="dynamic-container"></div>
+
+<iframe id="outer-frame" src="iframe-outer.html" width="600" height="400"></iframe>
+</body>
+</html>

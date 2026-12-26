@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Inner Frame</title>
+</head>
+<body>
+<h1>Inner Frame</h1>
+<label for="inner-input">Inner Input</label>
+<input id="inner-input" type="text"/>
+<button id="inner-btn" onclick="document.getElementById('inner-status').textContent = 'Inner: ' + document.getElementById('inner-input').value">Inner Action</button>
+<span id="inner-status">Inner idle</span>
+</body>
+</html>
