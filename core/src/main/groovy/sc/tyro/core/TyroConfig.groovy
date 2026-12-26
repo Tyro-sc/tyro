@@ -260,6 +260,7 @@ class TyroConfig {
         }
     }
 
+    @SuppressWarnings('ClassForName')
     private static Class<Component> loadComponentClass(String className, Collection<ClassLoader> classLoaders) {
         for (ClassLoader loader : classLoaders) {
             try {
