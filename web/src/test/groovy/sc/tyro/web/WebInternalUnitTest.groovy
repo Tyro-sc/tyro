@@ -365,4 +365,32 @@ class WebInternalUnitTest {
         divs.clear()
         assertThat(divs, is(empty()))
     }
+
+    @Test
+    @DisplayName("Should still run custom @Identifier handler on findAll(Class) results")
+    void customIdentifierNotPreVerifiedByCssQuery() {
+        WebDriver driver = mock(WebDriver, withSettings().extraInterfaces(org.openqa.selenium.JavascriptExecutor))
+        org.openqa.selenium.JavascriptExecutor js = (org.openqa.selenium.JavascriptExecutor) driver
+        SeleniumProvider sp = new SeleniumProvider(driver)
+        WebIdentifiers.factories[CustomIdentifier] = { CustomIdentifier ann -> "Boolean(it.dataset.custom === '${ann.value()}')" }
+        try {
+            Tyro.configure {
+                it.provider = sp
+                it.identifiers = new WebIdentifiers()
+            }
+            Config.componentTypes.add(UnhandledIdentifierComponent)
+
+            when(js.executeScript(anyString())).thenReturn(
+                    '[{"id":"c1","node":"div"}]',
+                    'false',
+                    null
+            )
+
+            List<UnhandledIdentifierComponent> found = sp.findAll(UnhandledIdentifierComponent)
+            assertThat(found, hasSize(1))
+            assertThat(found[0].available(), is(false))
+        } finally {
+            WebIdentifiers.factories.remove(CustomIdentifier)
+        }
+    }
 }

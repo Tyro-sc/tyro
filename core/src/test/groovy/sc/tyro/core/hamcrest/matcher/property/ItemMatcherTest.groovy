@@ -182,4 +182,70 @@ class ItemMatcherTest {
             false
         }
     }
+
+    static class CaseInsensitiveItem extends Item {
+        final String val
+
+        CaseInsensitiveItem(String val) {
+            this.val = val
+        }
+
+        @Override
+        Object value() { val }
+
+        @Override
+        boolean selected() { false }
+
+        @Override
+        boolean equals(Object o) {
+            o instanceof Item && String.valueOf(val).equalsIgnoreCase(String.valueOf(((Item) o).value()))
+        }
+    }
+
+    static class LegacyItemMatcher extends CollectionPropertyMatcher<ItemSupport, Item> {
+        LegacyItemMatcher(Item... items) {
+            super(ItemSupport, Arrays.asList(items))
+        }
+
+        @Override
+        protected List<Item> actualElements(ItemSupport component) { component.items() }
+
+        @Override
+        protected String elementLabel(Item element) { String.valueOf(element.value()) }
+
+        @Override
+        protected String propertyName() { 'legacy item(s)' }
+    }
+
+    @Test
+    @DisplayName("Should preserve custom equals(), legacy CollectionPropertyMatcher subclasses, and array equality")
+    void customEqualsLegacySubclassAndArrays() {
+        ItemSupport cmp = mock(ItemSupport)
+
+        // Custom equals() override (case-insensitive)
+        Item actualUpper = new CountingItem('ABC')
+        Item expectedLower = new CaseInsensitiveItem('abc')
+        when(cmp.items()).thenReturn([actualUpper])
+        assertTrue(new ItemMatcher(expectedLower).matches(cmp))
+
+        // Legacy subclass not overriding comparisonKey()
+        Item legacyActual = new CountingItem('x')
+        Item legacyExpected = new CountingItem('x')
+        when(cmp.items()).thenReturn([legacyActual])
+        assertTrue(new LegacyItemMatcher(legacyExpected).matches(cmp))
+
+        // Separate array instances with equal contents match via Groovy == and only evaluate value() once
+        CountingItem arrActual = new CountingItem('unused') {
+            @Override
+            Object value() {
+                calls++
+                ['a', 'b'] as String[]
+            }
+        }
+        Item arrExpected = mock(Item)
+        when(arrExpected.value()).thenReturn(['a', 'b'] as String[])
+        when(cmp.items()).thenReturn([arrActual as Item])
+        assertTrue(new ItemMatcher(arrExpected).matches(cmp))
+        assertThat(arrActual.calls, is(1))
+    }
 }

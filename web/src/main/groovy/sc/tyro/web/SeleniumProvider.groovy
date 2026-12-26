@@ -71,7 +71,8 @@ class SeleniumProvider implements Provider {
         }
         if (selectors.size() == 1) {
             Map.Entry<Class, String> entry = selectors.entrySet().iterator().next()
-            Components components = new Components(this, entry.key, new CachedMetaData(idProvider: new DomIdProvider(expression(entry.value), false)), true)
+            boolean cssVerified = entry.key.getDeclaredAnnotation(CssIdentifier) != null
+            Components components = new Components(this, entry.key, new CachedMetaData(idProvider: new DomIdProvider(expression(entry.value), false)), cssVerified)
             return new ArrayList<>(components.list() as List<T>)
         }
         List<Map.Entry<Class, String>> entries = new ArrayList<>(selectors.entrySet())
@@ -79,11 +80,15 @@ class SeleniumProvider implements Provider {
         Map<String, List<Map>> batched = getJson("window.__tyro.metaInfosBatch(${JsonOutput.toJson(selectorList)})")
         List<T> result = new ArrayList<>()
         entries.eachWithIndex { Map.Entry<Class, String> entry, int idx ->
+            boolean cssVerified = entry.key.getDeclaredAnnotation(CssIdentifier) != null
             List<Map> infos = batched?.get(String.valueOf(idx)) ?: Collections.emptyList()
             infos.each { Map raw ->
                 MetaInfo info = new MetaInfo(id: raw.id, node: raw.node)
                 IdProvider preloaded = { [info] } as IdProvider
-                result.add((T) new Component(this, new CachedMetaData(metaInfo: info, verifiedType: entry.key, idProvider: preloaded)).asType(entry.key))
+                CachedMetaData cached = cssVerified
+                        ? new CachedMetaData(metaInfo: info, verifiedType: entry.key, idProvider: preloaded)
+                        : new CachedMetaData(idProvider: preloaded)
+                result.add((T) new Component(this, cached).asType(entry.key))
             }
         }
         return result
