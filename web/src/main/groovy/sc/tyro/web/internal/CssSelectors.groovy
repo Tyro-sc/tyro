@@ -39,6 +39,9 @@ final class CssSelectors {
                 case '\n':
                     sb.append('\\a ')
                     break
+                case '\f':
+                    sb.append('\\c ')
+                    break
                 case '\r':
                     sb.append('\\d ')
                     break

@@ -206,7 +206,7 @@ class Html5ComponentsUnitTest {
     @Test
     @DisplayName("Should escape CSS attribute IDs and avoid extra eval round-trips in Table.footerRows, Dl.terms, and Th.cells")
     void cssSelectorEscapingAndSingleEvalQueries() {
-        assertThat(sc.tyro.web.internal.CssSelectors.byId('a.b"c\\d\ne'), is('[id="a.b\\"c\\\\d\\a e"]'))
+        assertThat(sc.tyro.web.internal.CssSelectors.byId('a.b"c\\d\ne\ff'), is('[id="a.b\\"c\\\\d\\a e\\c f"]'))
 
         Provider provider = mock(Provider)
 

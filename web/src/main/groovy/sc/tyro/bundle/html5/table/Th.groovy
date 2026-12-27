@@ -27,7 +27,7 @@ import sc.tyro.web.CssIdentifier
 class Th extends Column {
     @Override
     List<Td> cells() {
-        String selector = provider.eval(id(), "(() => { const t = it.closest('table'); if (!t) return ''; const idx = Array.from(it.parentElement.children).indexOf(it) + 1; return '#' + CSS.escape(window.__tyro.ensureId(t)) + ' tbody tr td:nth-child(' + idx + ')'; })()")
+        String selector = provider.eval(id(), "(() => { if (!it || !it.parentElement) return ''; const t = it.closest('table'); if (!t) return ''; const idx = Array.from(it.parentElement.children).indexOf(it) + 1; return '#' + CSS.escape(window.__tyro.ensureId(t)) + ' tbody tr td:nth-child(' + idx + ')'; })()")
         if (!selector) {
             return []
         }
