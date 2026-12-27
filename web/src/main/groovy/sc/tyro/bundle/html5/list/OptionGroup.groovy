@@ -15,8 +15,8 @@
  */
 package sc.tyro.bundle.html5.list
 
-import sc.tyro.core.By
 import sc.tyro.core.component.Group
+import sc.tyro.core.support.property.ItemQuerySupport
 import sc.tyro.web.CssIdentifier
 
 /**
@@ -24,15 +24,33 @@ import sc.tyro.web.CssIdentifier
  * @since 1.0.0
  */
 @CssIdentifier('optgroup')
-class OptionGroup extends Group {
+class OptionGroup extends Group implements ItemQuerySupport {
+    @Override
     List<Option> items() {
-        provider.findAll(Option, By.expression('[id="' + id() + '"] option'))
+        OptionQueries.items(this)
     }
 
+    @Override
     Option item(String value) {
-        items().find { it.value() == value }
+        OptionQueries.item(this, value)
     }
 
+    @Override
+    List<Option> selectedItems() {
+        OptionQueries.selectedItems(this)
+    }
+
+    @Override
+    List<Option> unselectedItems() {
+        OptionQueries.unselectedItems(this)
+    }
+
+    @Override
+    List<Option> disabledItems() {
+        OptionQueries.disabledItems(this, true)
+    }
+
+    @Override
     String value() {
         provider.eval(id(), "it.getAttribute('label')")
     }

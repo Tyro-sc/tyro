@@ -36,7 +36,9 @@ class VisibleItemsMatcher extends CollectionPropertyMatcher<ItemSupport, Item> {
 
     @Override
     protected List<Item> actualElements(ItemSupport component) {
-        component.items().findAll { item -> item.visible() }
+        component.metaClass.respondsTo(component, 'visibleItems')
+                ? (List<Item>) component.visibleItems()
+                : component.items().findAll { item -> item.visible() }
     }
 
     @Override

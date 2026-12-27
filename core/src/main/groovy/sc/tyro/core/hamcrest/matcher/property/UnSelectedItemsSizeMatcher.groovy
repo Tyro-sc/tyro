@@ -17,6 +17,7 @@ package sc.tyro.core.hamcrest.matcher.property
 
 import org.hamcrest.Description
 import sc.tyro.core.hamcrest.PropertyMatcher
+import sc.tyro.core.support.property.ItemQuerySupport
 import sc.tyro.core.support.property.ItemSupport
 
 /**
@@ -24,15 +25,21 @@ import sc.tyro.core.support.property.ItemSupport
  * @since 1.0.0
  */
 class UnSelectedItemsSizeMatcher extends PropertyMatcher<ItemSupport> {
-    private Integer number
+    private final Integer number
 
     UnSelectedItemsSizeMatcher(Integer number) {
         this.number = number
     }
 
+    private static int unselectedCount(ItemSupport component) {
+        component instanceof ItemQuerySupport
+                ? ((ItemQuerySupport) component).unselectedItems().size()
+                : component.items().findAll { !it.selected() }.size()
+    }
+
     @Override
     protected boolean matchesSafely(ItemSupport component) {
-        component.items().findAll { !it.selected() }.size() == number
+        unselectedCount(component) == number
     }
 
     @Override
@@ -42,6 +49,6 @@ class UnSelectedItemsSizeMatcher extends PropertyMatcher<ItemSupport> {
 
     @Override
     protected void describeMismatchSafely(ItemSupport component, Description mismatchDescription) {
-        mismatchDescription.appendText('has ' + component.items().findAll { !it.selected() }.size()).appendText(' unselected item(s)')
+        mismatchDescription.appendText('has ' + unselectedCount(component)).appendText(' unselected item(s)')
     }
 }

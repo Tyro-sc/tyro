@@ -28,6 +28,7 @@ import sc.tyro.core.input.Key
 import sc.tyro.core.input.MouseModifiers
 import sc.tyro.core.support.Selectable
 import sc.tyro.core.support.UnSelectable
+import sc.tyro.core.support.property.ItemQuerySupport
 
 import java.time.Duration
 
@@ -65,7 +66,9 @@ class GroovyExtensions {
 
     static void select(Selectable component, String... values) {
         values.each { value ->
-            Item item = component.items().find { it.value() == value }
+            Item item = component instanceof ItemQuerySupport
+                    ? ((ItemQuerySupport) component).item(value)
+                    : component.items().find { it.value() == value }
             if (item == null) {
                 throw new ComponentException("Item with value '${value}' is not contained by ${component.class.simpleName} ${component}")
             }
@@ -85,7 +88,9 @@ class GroovyExtensions {
 
     static void unselect(UnSelectable component, String... values) {
         values.each { value ->
-            Item item = component.items().find { it.value() == value }
+            Item item = component instanceof ItemQuerySupport
+                    ? ((ItemQuerySupport) component).item(value)
+                    : component.items().find { it.value() == value }
             if (item == null) {
                 throw new ComponentException("Item with value '${value}' is not contained by ${component.class.simpleName} ${component}")
             }

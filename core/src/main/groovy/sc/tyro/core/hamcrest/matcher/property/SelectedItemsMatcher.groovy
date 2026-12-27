@@ -17,6 +17,7 @@ package sc.tyro.core.hamcrest.matcher.property
 
 import sc.tyro.core.component.Item
 import sc.tyro.core.hamcrest.matcher.property.dummy.DummyItem
+import sc.tyro.core.support.property.ItemQuerySupport
 import sc.tyro.core.support.property.ItemSupport
 
 import static java.lang.String.valueOf
@@ -36,7 +37,9 @@ class SelectedItemsMatcher extends CollectionPropertyMatcher<ItemSupport, Item> 
 
     @Override
     protected List<Item> actualElements(ItemSupport component) {
-        component.items().findAll { item -> item.selected() }
+        component instanceof ItemQuerySupport
+                ? (List<Item>) ((ItemQuerySupport) component).selectedItems()
+                : component.items().findAll { item -> item.selected() }
     }
 
     @Override

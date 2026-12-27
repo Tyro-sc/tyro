@@ -16,8 +16,8 @@
 package sc.tyro.core.hamcrest.matcher.property
 
 import org.hamcrest.Description
-import sc.tyro.core.component.Item
 import sc.tyro.core.hamcrest.PropertyMatcher
+import sc.tyro.core.support.property.ItemQuerySupport
 import sc.tyro.core.support.property.ItemSupport
 
 /**
@@ -25,17 +25,21 @@ import sc.tyro.core.support.property.ItemSupport
  * @since 1.0.0
  */
 class DisabledItemsSizeMatcher extends PropertyMatcher<ItemSupport> {
-    private Integer number
-    private List<Item> disabledItems
+    private final Integer number
 
     DisabledItemsSizeMatcher(Integer number) {
         this.number = number
     }
 
+    private static int disabledCount(ItemSupport component) {
+        component instanceof ItemQuerySupport
+                ? ((ItemQuerySupport) component).disabledItems().size()
+                : component.items().findAll { !it.enabled() }.size()
+    }
+
     @Override
     protected boolean matchesSafely(ItemSupport component) {
-        disabledItems = component.items().findAll { !it.enabled() }
-        disabledItems.size() == number
+        disabledCount(component) == number
     }
 
     @Override
@@ -45,6 +49,6 @@ class DisabledItemsSizeMatcher extends PropertyMatcher<ItemSupport> {
 
     @Override
     protected void describeMismatchSafely(ItemSupport component, Description mismatchDescription) {
-        mismatchDescription.appendText('has ' + disabledItems.size()).appendText(' disabled item(s)')
+        mismatchDescription.appendText('has ' + disabledCount(component)).appendText(' disabled item(s)')
     }
 }

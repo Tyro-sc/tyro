@@ -18,6 +18,7 @@ package sc.tyro.core.hamcrest.matcher.property
 import org.hamcrest.Description
 import sc.tyro.core.component.Item
 import sc.tyro.core.hamcrest.PropertyMatcher
+import sc.tyro.core.support.property.ItemQuerySupport
 import sc.tyro.core.support.property.ItemSupport
 
 /**
@@ -36,12 +37,20 @@ class SelectedItemMatcher extends PropertyMatcher<ItemSupport> {
         this.item = item
     }
 
+    private static Item firstSelected(ItemSupport component) {
+        if (component instanceof ItemQuerySupport) {
+            List<? extends Item> selected = ((ItemQuerySupport) component).selectedItems()
+            return selected ? selected[0] : null
+        }
+        component.items().find { item -> item.selected() }
+    }
+
     @Override
     protected boolean matchesSafely(ItemSupport component) {
         if (value) {
-            return component.items().find { item -> item.selected() }?.value() == value
+            return firstSelected(component)?.value() == value
         }
-        component.items().find { item -> item.selected() } == item
+        firstSelected(component) == item
     }
 
     @Override
@@ -51,6 +60,6 @@ class SelectedItemMatcher extends PropertyMatcher<ItemSupport> {
 
     @Override
     protected void describeMismatchSafely(ItemSupport component, Description mismatchDescription) {
-        mismatchDescription.appendText('has selected item ').appendValue(component.items().find { item -> item.selected() }?.value())
+        mismatchDescription.appendText('has selected item ').appendValue(firstSelected(component)?.value())
     }
 }

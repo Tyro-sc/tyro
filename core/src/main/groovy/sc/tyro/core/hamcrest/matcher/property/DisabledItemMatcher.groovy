@@ -18,6 +18,7 @@ package sc.tyro.core.hamcrest.matcher.property
 import org.hamcrest.Description
 import sc.tyro.core.component.Item
 import sc.tyro.core.hamcrest.PropertyMatcher
+import sc.tyro.core.support.property.ItemQuerySupport
 import sc.tyro.core.support.property.ItemSupport
 
 class DisabledItemMatcher extends PropertyMatcher<ItemSupport> {
@@ -32,12 +33,20 @@ class DisabledItemMatcher extends PropertyMatcher<ItemSupport> {
         this.item = item
     }
 
+    private static Item firstDisabled(ItemSupport component) {
+        if (component instanceof ItemQuerySupport) {
+            List<? extends Item> disabled = ((ItemQuerySupport) component).disabledItems()
+            return disabled ? disabled[0] : null
+        }
+        component.items().find { item -> !item.enabled() }
+    }
+
     @Override
     protected boolean matchesSafely(ItemSupport component) {
         if (value) {
-            return component.items().find { item -> !item.enabled() }.value() == value
+            return firstDisabled(component)?.value() == value
         }
-        component.items().find { item -> !item.enabled() } == item
+        firstDisabled(component) == item
     }
 
     @Override
@@ -47,6 +56,6 @@ class DisabledItemMatcher extends PropertyMatcher<ItemSupport> {
 
     @Override
     protected void describeMismatchSafely(ItemSupport component, Description mismatchDescription) {
-        mismatchDescription.appendText('has disabled item ').appendValue(component.items().find { item -> !item.enabled() }.value())
+        mismatchDescription.appendText('has disabled item ').appendValue(firstDisabled(component)?.value())
     }
 }

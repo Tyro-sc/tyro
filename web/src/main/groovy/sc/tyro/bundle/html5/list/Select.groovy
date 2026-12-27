@@ -18,7 +18,9 @@ package sc.tyro.bundle.html5.list
 import sc.tyro.bundle.html5.input.Validity
 import sc.tyro.core.By
 import sc.tyro.core.component.Dropdown
+import sc.tyro.core.support.property.ItemQuerySupport
 import sc.tyro.web.CssIdentifier
+import sc.tyro.web.internal.CssSelectors
 
 import static sc.tyro.bundle.html5.input.Label.findFor
 
@@ -27,15 +29,15 @@ import static sc.tyro.bundle.html5.input.Label.findFor
  * @since 1.0.0
  */
 @CssIdentifier("select:not([multiple])")
-class Select extends Dropdown implements Validity {
+class Select extends Dropdown implements Validity, ItemQuerySupport {
     @Override
     List<Option> items() {
-        provider.findAll(Option, By.expression('[id="' + id() + '"] option'))
+        OptionQueries.items(this)
     }
 
     @Override
     List<OptionGroup> groups() {
-        provider.findAll(OptionGroup, By.expression('[id="' + id() + '"] optgroup'))
+        provider.findAll(OptionGroup, By.expression("${CssSelectors.byId(id())} optgroup"))
     }
 
     @Override
@@ -45,7 +47,22 @@ class Select extends Dropdown implements Validity {
 
     @Override
     Option item(String value) {
-        items().find { it.value() == value }
+        OptionQueries.item(this, value)
+    }
+
+    @Override
+    List<Option> selectedItems() {
+        OptionQueries.selectedItems(this)
+    }
+
+    @Override
+    List<Option> unselectedItems() {
+        OptionQueries.unselectedItems(this)
+    }
+
+    @Override
+    List<Option> disabledItems() {
+        OptionQueries.disabledItems(this)
     }
 
     @Override

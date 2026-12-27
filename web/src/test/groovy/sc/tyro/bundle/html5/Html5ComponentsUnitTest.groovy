@@ -238,4 +238,37 @@ class Html5ComponentsUnitTest {
         assertThat(th.cells(), is(empty()))
         verify(provider, never()).findAll(any(), any())
     }
+
+    @Test
+    @DisplayName("Should query selected/unselected/disabled options and item(value) in single round-trips")
+    void selectAndOptionGroupItemQueries() {
+        Provider provider = mock(Provider)
+        sc.tyro.bundle.html5.list.Select select = new sc.tyro.bundle.html5.list.Select()
+        select.provider = provider
+        select.meta = metaFor('sel-1')
+
+        Option optA = mock(Option)
+        Option optB = mock(Option)
+        when(provider.findAll(Option, By.expression('[id="sel-1"] option:checked'))).thenReturn([optA])
+        when(provider.findAll(Option, By.expression('[id="sel-1"] option:not(:checked)'))).thenReturn([optB])
+        when(provider.findAll(Option, By.expression('[id="sel-1"]:disabled option, [id="sel-1"] option:disabled, [id="sel-1"] option[disabled]'))).thenReturn([optB])
+
+        assert select.selectedItems() == [optA]
+        assert select.unselectedItems() == [optB]
+        assert select.disabledItems() == [optB]
+
+        when(provider.eval(eq('sel-1'), contains('"Canada"'))).thenReturn('opt-ca')
+        when(provider.find(Option, By.expression('[id="opt-ca"]'))).thenReturn(optA)
+        assertThat(select.item('Canada'), is(optA))
+        assertThat(select.item(null), is(nullValue()))
+
+        when(provider.eval(eq('sel-1'), contains('"Missing"'))).thenReturn('')
+        assertThat(select.item('Missing'), is(nullValue()))
+
+        OptionGroup group = new OptionGroup()
+        group.provider = provider
+        group.meta = metaFor('grp-1')
+        when(provider.findAll(Option, By.expression('select:disabled [id="grp-1"] option, [id="grp-1"]:disabled option, [id="grp-1"] option:disabled, [id="grp-1"] option[disabled]'))).thenReturn([optB])
+        assert group.disabledItems() == [optB]
+    }
 }
