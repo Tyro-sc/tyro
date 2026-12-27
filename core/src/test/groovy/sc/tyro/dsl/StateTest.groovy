@@ -243,4 +243,36 @@ class StateTest {
     }
 
     private abstract class Widget extends Component implements CollapseSupport {}
+
+    static class StatefulStateMatcher extends sc.tyro.core.hamcrest.StateMatcher<Component> {
+        int calls = 0
+
+        @Override
+        protected boolean matchesSafely(Component item, org.hamcrest.Description mismatchDescription) {
+            calls++
+            true
+        }
+
+        @Override
+        void describeTo(org.hamcrest.Description description) {
+            description.appendText('stateful')
+        }
+    }
+
+    @Test
+    @DisplayName("Should cache stateless StateMatcher instances in be() without caching stateful subclasses")
+    void stateMatcherCaching() {
+        Component c1 = new Component(mock(Provider), null)
+        Component c2 = new Component(mock(Provider), null)
+
+        sc.tyro.core.internal.GroovyExtensions.be(c1, visible)
+        sc.tyro.core.internal.GroovyExtensions.be(c2, visible)
+        assert c1.blocks.iterator().next() === c2.blocks.iterator().next()
+
+        Component c3 = new Component(mock(Provider), null)
+        Component c4 = new Component(mock(Provider), null)
+        sc.tyro.core.internal.GroovyExtensions.be(c3, StatefulStateMatcher)
+        sc.tyro.core.internal.GroovyExtensions.be(c4, StatefulStateMatcher)
+        assert c3.blocks.iterator().next() !== c4.blocks.iterator().next()
+    }
 }
