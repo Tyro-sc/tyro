@@ -246,6 +246,36 @@ class TyroConfigTest {
             Thread.currentThread().contextClassLoader = originalCl
             childCl.close()
         }
+
+        // Concurrent scans for the same package/loader key coalesce into a single ClassGraph execution
+        TyroConfig.clearScanCache()
+        long concurrentBaseline = TyroConfig.scanExecutionCount()
+        int threadCount = 4
+        ExecutorService pool = Executors.newFixedThreadPool(threadCount)
+        java.util.concurrent.CountDownLatch ready = new java.util.concurrent.CountDownLatch(threadCount)
+        java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1)
+        try {
+            List<Future<Set<Class<sc.tyro.core.component.Component>>>> futures = (1..threadCount).collect {
+                pool.submit({
+                    ready.countDown()
+                    start.await()
+                    Tyro.resetConfig()
+                    Tyro.configure {
+                        it.identifiers = acceptWidget
+                        scan 'sc.tyro.bundle'
+                    }
+                    return Tyro.config().componentTypes
+                } as Callable<Set<Class<sc.tyro.core.component.Component>>>)
+            }
+            ready.await()
+            start.countDown()
+            futures.each { Future<Set<Class<sc.tyro.core.component.Component>>> f ->
+                assertThat(f.get(), contains(Widget))
+            }
+            assertThat(TyroConfig.scanExecutionCount(), is(concurrentBaseline + 1L))
+        } finally {
+            pool.shutdownNow()
+        }
     }
 }
 

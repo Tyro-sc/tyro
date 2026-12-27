@@ -77,15 +77,41 @@ class WaitTest {
     }
 
     @Test
-    @DisplayName("Should poll quickly on initial retries with adaptive backoff")
-    void waitUntilUsesShortInitialInterval() {
+    @DisplayName("Should poll with 25/50/100/200/200 ms adaptive backoff and clamp to remaining deadline")
+    void waitUntilUsesAdaptiveBackoffAndClampsToDeadline() {
+        List<Long> sleeps = []
+        long nowNanos = 0L
         AtomicInteger attempts = new AtomicInteger(0)
-        long startNanos = System.nanoTime()
-        Wait.waitUntil({ attempts.incrementAndGet() >= 2 }, Duration.ofSeconds(1))
-        long elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos)
 
-        assert attempts.get() == 2
-        assertThat(elapsedMillis, lessThan(150L))
+        Wait.waitUntilWithClock(
+                { attempts.incrementAndGet() >= 6 },
+                null,
+                Duration.ofSeconds(2),
+                { nowNanos } as java.util.function.LongSupplier,
+                { long ms ->
+                    sleeps.add(ms)
+                    nowNanos += TimeUnit.MILLISECONDS.toNanos(ms)
+                } as java.util.function.LongConsumer
+        )
+        assert attempts.get() == 6
+        assert sleeps == [25L, 50L, 100L, 200L, 200L]
+
+        // Verify deadline clamping: 210ms timeout should sleep 25, 50, 100, then clamp to 35ms
+        List<Long> clampedSleeps = []
+        long clampedNowNanos = 0L
+        assertThrows(AssertionError, {
+            Wait.waitUntilWithClock(
+                    { false },
+                    null,
+                    Duration.ofMillis(210),
+                    { clampedNowNanos } as java.util.function.LongSupplier,
+                    { long ms ->
+                        clampedSleeps.add(ms)
+                        clampedNowNanos += TimeUnit.MILLISECONDS.toNanos(ms)
+                    } as java.util.function.LongConsumer
+            )
+        })
+        assert clampedSleeps == [25L, 50L, 100L, 35L]
     }
 }
 

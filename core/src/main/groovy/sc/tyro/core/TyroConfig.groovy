@@ -22,6 +22,8 @@ import sc.tyro.core.provider.ScreenshotProvider
 
 import java.lang.ref.WeakReference
 import java.time.Duration
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionException
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -42,6 +44,8 @@ class TyroConfig {
                     size() > TyroConfig.MAX_SCAN_CACHE_SIZE
                 }
             }
+    private static final Map<ScanCacheKey, CompletableFuture<List<Class<Component>>>> IN_FLIGHT_SCANS = new HashMap<>()
+    private static long scanCacheEpoch = 0L
     private static final AtomicLong CLASSGRAPH_SCAN_COUNT = new AtomicLong(0L)
 
     private static final ThreadLocal<TyroConfig> ACTIVE = ThreadLocal.withInitial { new TyroConfig() }
@@ -57,10 +61,15 @@ class TyroConfig {
     private boolean deferScan = false
     private final List<Map<String, Object>> pendingScans = new ArrayList<>()
 
-    @groovy.transform.PackageScope
+    /**
+     * Clears the cached {@code ClassGraph} package scan results.
+     * Callers that dynamically mutate a {@link ClassLoader}'s classpath (for example, adding a component JAR
+     * without changing loader identity) must invoke this method before rescanning.
+     */
     static void clearScanCache() {
         synchronized (SCAN_CACHE) {
             SCAN_CACHE.clear()
+            scanCacheEpoch++
         }
     }
 
@@ -237,52 +246,91 @@ class TyroConfig {
         _componentTypes.addAll(candidates.findAll { identifiers.hasIdentifier(it) })
     }
 
+    @SuppressWarnings('CatchThrowable')
     private static List<Class<Component>> scanComponentSubclasses(List<String> validPackages, Set<ClassLoader> classLoaders) {
         ScanCacheKey key = new ScanCacheKey(validPackages, classLoaders)
-        List<Class<Component>> cached = lookupCachedScan(key)
-        if (cached != null) {
-            return cached
-        }
-        CLASSGRAPH_SCAN_COUNT.incrementAndGet()
-        List<Class<Component>> scanned
-        new ClassGraph()
-                .enableClassLoaders(classLoaders as ClassLoader[])
-                .enableNonSystemModules()
-                .enableClassInfo()
-                .acceptPackages(validPackages as String[])
-                .scan()
-                .withCloseable { scanResult ->
-                    scanned = scanResult
-                            .getAllSubclasses(Component)
-                            .filter { !it.isInterface() && !it.isAbstract() }
-                            .collect { loadComponentClass(it.name, classLoaders) }
-                            .findAll { it != null }
-                }
-        List<WeakReference<Class<Component>>> refs = scanned.collect { new WeakReference<Class<Component>>(it) }
+        CompletableFuture<List<Class<Component>>> inFlight = null
+        CompletableFuture<List<Class<Component>>> owned = null
+        long epoch = 0L
+
         synchronized (SCAN_CACHE) {
-            SCAN_CACHE.put(key, refs)
+            List<Class<Component>> cached = lookupCachedScanLocked(key)
+            if (cached != null) {
+                return cached
+            }
+            inFlight = IN_FLIGHT_SCANS.get(key)
+            if (inFlight == null) {
+                owned = new CompletableFuture<>()
+                IN_FLIGHT_SCANS.put(key, owned)
+                epoch = scanCacheEpoch
+            }
         }
-        return scanned
+
+        if (inFlight != null) {
+            try {
+                return inFlight.join()
+            } catch (CompletionException e) {
+                Throwable cause = e.cause
+                if (cause instanceof RuntimeException) {
+                    throw (RuntimeException) cause
+                }
+                if (cause instanceof Error) {
+                    throw (Error) cause
+                }
+                throw e
+            }
+        }
+
+        try {
+            CLASSGRAPH_SCAN_COUNT.incrementAndGet()
+            List<Class<Component>> scanned
+            new ClassGraph()
+                    .enableClassLoaders(classLoaders as ClassLoader[])
+                    .enableNonSystemModules()
+                    .enableClassInfo()
+                    .acceptPackages(validPackages as String[])
+                    .scan()
+                    .withCloseable { scanResult ->
+                        scanned = scanResult
+                                .getAllSubclasses(Component)
+                                .filter { !it.isInterface() && !it.isAbstract() }
+                                .collect { loadComponentClass(it.name, classLoaders) }
+                                .findAll { it != null }
+                    }
+            List<WeakReference<Class<Component>>> refs = scanned.collect { new WeakReference<Class<Component>>(it) }
+            synchronized (SCAN_CACHE) {
+                if (scanCacheEpoch == epoch) {
+                    SCAN_CACHE.put(key, refs)
+                }
+                IN_FLIGHT_SCANS.remove(key, owned)
+            }
+            owned.complete(scanned)
+            return scanned
+        } catch (Throwable t) {
+            synchronized (SCAN_CACHE) {
+                IN_FLIGHT_SCANS.remove(key, owned)
+            }
+            owned.completeExceptionally(t)
+            throw t
+        }
     }
 
-    private static List<Class<Component>> lookupCachedScan(ScanCacheKey key) {
-        synchronized (SCAN_CACHE) {
-            SCAN_CACHE.keySet().removeIf { it.stale }
-            List<WeakReference<Class<Component>>> refs = SCAN_CACHE.get(key)
-            if (refs == null) {
+    private static List<Class<Component>> lookupCachedScanLocked(ScanCacheKey key) {
+        SCAN_CACHE.keySet().removeIf { it.stale }
+        List<WeakReference<Class<Component>>> refs = SCAN_CACHE.get(key)
+        if (refs == null) {
+            return null
+        }
+        List<Class<Component>> resolved = new ArrayList<>(refs.size())
+        for (WeakReference<Class<Component>> ref : refs) {
+            Class<Component> cls = ref.get()
+            if (cls == null) {
+                SCAN_CACHE.remove(key)
                 return null
             }
-            List<Class<Component>> resolved = new ArrayList<>(refs.size())
-            for (WeakReference<Class<Component>> ref : refs) {
-                Class<Component> cls = ref.get()
-                if (cls == null) {
-                    SCAN_CACHE.remove(key)
-                    return null
-                }
-                resolved.add(cls)
-            }
-            return resolved
+            resolved.add(cls)
         }
+        return resolved
     }
 
     private static final class ScanCacheKey {
