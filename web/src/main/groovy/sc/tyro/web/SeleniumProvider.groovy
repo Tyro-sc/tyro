@@ -31,8 +31,12 @@ import sc.tyro.core.component.Component
 import sc.tyro.core.input.Key
 import sc.tyro.core.input.MouseModifiers
 import sc.tyro.core.internal.Wait
+import sc.tyro.core.provider.ComponentStateProvider
+import sc.tyro.core.provider.PropertyFindProvider
+import sc.tyro.core.provider.ScopedFindProvider
 import sc.tyro.web.internal.CachedMetaData
 import sc.tyro.web.internal.DomIdProvider
+import sc.tyro.web.internal.PropertyExtractors
 
 import java.lang.annotation.Annotation
 import java.lang.reflect.Modifier
@@ -45,7 +49,7 @@ import static sc.tyro.web.KeyConverter.convert
  * @author Mathieu Carbou
  * @since 1.0.0
  */
-class SeleniumProvider implements Provider, sc.tyro.core.provider.ScopedFindProvider, sc.tyro.core.provider.ComponentStateProvider {
+class SeleniumProvider implements Provider, ScopedFindProvider, ComponentStateProvider, PropertyFindProvider {
     private static final Logger LOGGER = LoggerFactory.getLogger(SeleniumProvider)
     private static final String TYRO_JS = SeleniumProvider.getResource('tyro.js').text
     private static final ThreadLocal<JsonSlurper> JSON_SLURPER = ThreadLocal.withInitial { new JsonSlurper() }
@@ -81,6 +85,40 @@ class SeleniumProvider implements Provider, sc.tyro.core.provider.ScopedFindProv
             return new ArrayList<>()
         }
         findAllScoped(clazz, parentId)
+    }
+
+    @Override
+    <T extends Component> List<T> findAllByProperty(Class<T> clazz, String property, String expectedValue, Component parent) {
+        String parentId = null
+        if (parent != null) {
+            try {
+                parentId = parent.id()
+            } catch (ComponentException ignored) {
+                return new ArrayList<>()
+            }
+        }
+        Map<Class, String> selectors = findSelectorsFor(clazz)
+        if (selectors.empty) {
+            return new ArrayList<>()
+        }
+        List<Map.Entry<Class, String>> entries = new ArrayList<>(selectors.entrySet())
+        List<Map<String, String>> jsEntries = new ArrayList<>(entries.size())
+        for (Map.Entry<Class, String> entry : entries) {
+            String matcher = PropertyExtractors.matcherFor(entry.key, property)
+            if (matcher == null) {
+                return null
+            }
+            jsEntries.add([selector: entry.value, matcher: matcher])
+        }
+        String expr = "window.__tyro.metaInfosByProperty(${JsonOutput.toJson(jsEntries)}, ${JsonOutput.toJson(parentId)}, ${JsonOutput.toJson(expectedValue)})"
+        Map<String, List<Map>> batched = getJson(expr)
+        List<T> result = new ArrayList<>()
+        entries.eachWithIndex { Map.Entry<Class, String> entry, int idx ->
+            boolean cssVerified = entry.key.getDeclaredAnnotation(CssIdentifier) != null
+            List<Map> infos = batched?.get(String.valueOf(idx)) ?: Collections.emptyList()
+            result.addAll(buildComponentsFromInfos(infos, entry.key, cssVerified))
+        }
+        return result
     }
 
     private <T extends Component> List<T> findAllScoped(Class<T> clazz, String parentId) {

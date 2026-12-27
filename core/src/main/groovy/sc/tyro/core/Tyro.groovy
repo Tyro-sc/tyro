@@ -31,6 +31,7 @@ import sc.tyro.core.input.Keyboard
 import sc.tyro.core.input.Mouse
 import sc.tyro.core.internal.Wait
 import sc.tyro.core.provider.ComponentStateProvider
+import sc.tyro.core.provider.PropertyFindProvider
 import sc.tyro.core.provider.ScopedFindProvider
 import sc.tyro.core.support.*
 import sc.tyro.core.support.property.*
@@ -478,13 +479,32 @@ class Tyro {
         return provider.findAll(clazz)
     }
 
+    private static <T extends Component> List<T> findMatchedCandidates(Provider provider, Class<T> clazz, String property, String expectedValue, Component parent) {
+        if (provider instanceof PropertyFindProvider && !isMockitoProxy(provider)) {
+            return ((PropertyFindProvider) provider).findAllByProperty(clazz, property, expectedValue, parent)
+        }
+        return null
+    }
+
     static <T extends Component> T findByLabel(String label, Class<T> clazz, Component parent) {
         Provider currentProvider = TyroConfig.current().provider
+        boolean hasLabelSupport = LabelSupport.isAssignableFrom(clazz)
         boolean hasPlaceholderSupport = PlaceholderSupport.isAssignableFrom(clazz)
-        List<T> matched = findCandidates(currentProvider, superClassOf(clazz), parent)
-                .findAll {
-                    (LabelSupport.isAssignableFrom(clazz) ? it.label() == label : false) || (hasPlaceholderSupport ? it.placeholder() == label : false)
-                }
+        List<T> matched
+        if (!hasLabelSupport && !hasPlaceholderSupport) {
+            matched = Collections.emptyList()
+        } else {
+            String prop = hasLabelSupport && hasPlaceholderSupport
+                    ? 'labelOrPlaceholder'
+                    : (hasLabelSupport ? 'label' : 'placeholder')
+            matched = findMatchedCandidates(currentProvider, superClassOf(clazz), prop, label, parent)
+            if (matched == null) {
+                matched = findCandidates(currentProvider, superClassOf(clazz), parent)
+                        .findAll {
+                            (hasLabelSupport ? it.label() == label : false) || (hasPlaceholderSupport ? it.placeholder() == label : false)
+                        }
+            }
+        }
         Map<String, T> byId = new LinkedHashMap<>()
         matched.each { T c ->
             T existing = byId.get(c.id())
@@ -502,8 +522,17 @@ class Tyro {
 
     static <T extends Component> T findByText(String text, Class<T> clazz, Component parent) {
         Provider currentProvider = TyroConfig.current().provider
-        Set<T> components = findCandidates(currentProvider, superClassOf(clazz), parent)
-                .findAll { (TextSupport.isAssignableFrom(clazz) ? it.text() == text : false) }.toSet()
+        List<T> matched
+        if (!TextSupport.isAssignableFrom(clazz)) {
+            matched = Collections.emptyList()
+        } else {
+            matched = findMatchedCandidates(currentProvider, superClassOf(clazz), 'text', text, parent)
+            if (matched == null) {
+                matched = findCandidates(currentProvider, superClassOf(clazz), parent)
+                        .findAll { it.text() == text }
+            }
+        }
+        Set<T> components = matched.toSet()
         if (parent != null && !(currentProvider instanceof ScopedFindProvider)) {
             components = components.findAll { currentProvider.contains(parent, it) }
         }
@@ -513,8 +542,17 @@ class Tyro {
 
     static <T extends Component> T findByValue(String value, Class<T> clazz, Component parent) {
         Provider currentProvider = TyroConfig.current().provider
-        Set<T> components = findCandidates(currentProvider, superClassOf(clazz), parent)
-                .findAll { (ValueSupport.isAssignableFrom(clazz) ? it.value() == value : false) }.toSet()
+        List<T> matched
+        if (!ValueSupport.isAssignableFrom(clazz)) {
+            matched = Collections.emptyList()
+        } else {
+            matched = findMatchedCandidates(currentProvider, superClassOf(clazz), 'value', value, parent)
+            if (matched == null) {
+                matched = findCandidates(currentProvider, superClassOf(clazz), parent)
+                        .findAll { it.value() == value }
+            }
+        }
+        Set<T> components = matched.toSet()
         if (parent != null && !(currentProvider instanceof ScopedFindProvider)) {
             components = components.findAll { currentProvider.contains(parent, it) }
         }
@@ -524,8 +562,17 @@ class Tyro {
 
     static <T extends Component> T findByTitle(String title, Class<T> clazz, Component parent) {
         Provider currentProvider = TyroConfig.current().provider
-        Set<T> components = findCandidates(currentProvider, superClassOf(clazz), parent)
-                .findAll { (TitleSupport.isAssignableFrom(clazz) ? it.title() == title : false) }.toSet()
+        List<T> matched
+        if (!TitleSupport.isAssignableFrom(clazz)) {
+            matched = Collections.emptyList()
+        } else {
+            matched = findMatchedCandidates(currentProvider, superClassOf(clazz), 'title', title, parent)
+            if (matched == null) {
+                matched = findCandidates(currentProvider, superClassOf(clazz), parent)
+                        .findAll { it.title() == title }
+            }
+        }
+        Set<T> components = matched.toSet()
         if (parent != null && !(currentProvider instanceof ScopedFindProvider)) {
             components = components.findAll { currentProvider.contains(parent, it) }
         }

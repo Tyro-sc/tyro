@@ -471,22 +471,40 @@ class WebInternalUnitTest {
         assertThat(headings[0].id(), is('h1-1'))
         verify(js, times(1)).executeScript(anyString())
 
-        // End-to-end findByText(text, Button, parent) scopes in JS and skips Node.prototype.contains
+        // End-to-end findByText(text, Button, parent) filters directly in JS (1 round-trip, no Node.prototype.contains)
         reset(js)
         when(js.executeScript(anyString()))
-                .thenReturn('[{"id":"b1","node":"button"}]')
-                .thenReturn('Save')
+                .thenReturn('{"0":[{"id":"b1","node":"button"}]}')
         Button found = Tyro.findByText('Save', Button, parent)
         assertThat(found.id(), is('b1'))
         org.mockito.ArgumentCaptor<String> findByTextCaptor = org.mockito.ArgumentCaptor.forClass(String)
-        verify(js, times(2)).executeScript((String) findByTextCaptor.capture())
-        assertThat(findByTextCaptor.allValues[0], containsString('"form-1"'))
-        assertThat(findByTextCaptor.allValues.any { it.contains('Node.prototype.contains') }, is(false))
+        verify(js, times(1)).executeScript((String) findByTextCaptor.capture())
+        assertThat(findByTextCaptor.value, containsString('metaInfosByProperty'))
+        assertThat(findByTextCaptor.value, containsString('"form-1"'))
+        assertThat(findByTextCaptor.value, containsString('"Save"'))
+        assertThat(findByTextCaptor.value.contains('Node.prototype.contains'), is(false))
+
+        // Custom user subclass outside sc.tyro.bundle.html5.* falls back cleanly (returns null from findAllByProperty)
+        Config.componentTypes.add(CustomLabelButton)
+        try {
+            assertThat(sp.findAllByProperty(sc.tyro.core.component.Button, 'text', 'Save', parent), is(nullValue()))
+        } finally {
+            Config.componentTypes.remove(CustomLabelButton)
+        }
 
         // Missing parent returns empty list without throwing
         Component missingParent = mock(Component)
         when(missingParent.id()).thenThrow(new ComponentException('not found'))
         assertThat(sp.findAll(Button, missingParent), is(empty()))
+        assertThat(sp.findAllByProperty(Button, 'text', 'Save', missingParent), is(empty()))
+    }
+
+    @CssIdentifier('button.custom')
+    static class CustomLabelButton extends Button {
+        @Override
+        String text() {
+            'custom'
+        }
     }
 
     @Test
