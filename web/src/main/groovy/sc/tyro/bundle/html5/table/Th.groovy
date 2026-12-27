@@ -36,7 +36,7 @@ class Th extends Column {
 
     @Override
     Td cell(Object value) {
-        cells().find { it.value() == value }
+        TableQueries.columnCellByValue(this, value)
     }
 
     @Override

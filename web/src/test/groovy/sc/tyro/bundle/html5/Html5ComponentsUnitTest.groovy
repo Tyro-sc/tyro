@@ -325,4 +325,65 @@ class Html5ComponentsUnitTest {
         assert preloaded*.id() == ['opt-1', 'opt-2']
         verify(js, times(1)).executeScript(anyString())
     }
+
+    @Test
+    @DisplayName("Should resolve Table.column/row/footerRow and Tr/Th.cell in a single round-trip")
+    void tableSingleRoundTripLookups() {
+        Provider provider = mock(Provider)
+        sc.tyro.bundle.html5.table.Table table = new sc.tyro.bundle.html5.table.Table()
+        table.provider = provider
+        table.meta = metaFor('tbl-1')
+
+        sc.tyro.bundle.html5.table.Th th = mock(sc.tyro.bundle.html5.table.Th)
+        sc.tyro.bundle.html5.table.Tr tr = mock(sc.tyro.bundle.html5.table.Tr)
+        sc.tyro.bundle.html5.table.Td td = mock(sc.tyro.bundle.html5.table.Td)
+
+        when(provider.eval(eq('tbl-1'), contains(':scope > thead > tr:last-of-type > th'))).thenReturn('id:th-1')
+        when(provider.find(sc.tyro.bundle.html5.table.Th, By.expression('[id="th-1"]'))).thenReturn(th)
+        assertThat(table.column('Col 1'), is(th))
+
+        when(provider.eval(eq('tbl-1'), contains('"tbody tr"'))).thenReturn('id:tr-1')
+        when(provider.find(sc.tyro.bundle.html5.table.Tr, By.expression('[id="tr-1"]'))).thenReturn(tr)
+        assertThat(table.row('Row 1'), is(tr))
+
+        when(provider.eval(eq('tbl-1'), contains('":scope > tfoot > tr"'))).thenReturn('id:__TYRO_MISSING__')
+        when(provider.find(sc.tyro.bundle.html5.table.Tr, By.expression('[id="__TYRO_MISSING__"]'))).thenReturn(tr)
+        assertThat(table.footerRow('Total'), is(tr))
+
+        // Row.cell(String) and Row.cell(null) use single eval; non-String falls back to cells()
+        sc.tyro.bundle.html5.table.Tr realTr = new sc.tyro.bundle.html5.table.Tr()
+        realTr.provider = provider
+        realTr.meta = metaFor('row-1')
+        when(provider.eval(eq('row-1'), contains('"cell 11"'))).thenReturn('id:td-1')
+        when(provider.find(sc.tyro.bundle.html5.table.Td, By.expression('[id="td-1"]'))).thenReturn(td)
+        assertThat(realTr.cell('cell 11'), is(td))
+
+        when(provider.eval(eq('row-1'), contains('const target = null'))).thenReturn('')
+        assertThat(realTr.cell(null), is(nullValue()))
+
+        when(td.value()).thenReturn(42)
+        when(provider.findAll(sc.tyro.bundle.html5.table.Td, By.expression('[id="row-1"] td'))).thenReturn([td])
+        assertThat(realTr.cell(42), is(td))
+
+        // Th.cell(String) uses single eval without calling cells()
+        sc.tyro.bundle.html5.table.Th realTh = new sc.tyro.bundle.html5.table.Th()
+        realTh.provider = provider
+        realTh.meta = metaFor('col-1')
+        when(provider.eval(eq('col-1'), contains('"cell 42"'))).thenReturn('id:td-42')
+        when(provider.find(sc.tyro.bundle.html5.table.Td, By.expression('[id="td-42"]'))).thenReturn(td)
+        assertThat(realTh.cell('cell 42'), is(td))
+
+        // Pre-populated CachedMetaData on SeleniumProvider avoids extra metadata lookup on id()
+        org.openqa.selenium.WebDriver driver = mock(org.openqa.selenium.WebDriver, withSettings().extraInterfaces(org.openqa.selenium.JavascriptExecutor))
+        org.openqa.selenium.JavascriptExecutor js = (org.openqa.selenium.JavascriptExecutor) driver
+        sc.tyro.web.SeleniumProvider sp = new sc.tyro.web.SeleniumProvider(driver)
+        sc.tyro.bundle.html5.table.Table spTable = new sc.tyro.bundle.html5.table.Table()
+        spTable.provider = sp
+        spTable.meta = metaFor('sp-tbl')
+
+        when(js.executeScript(anyString())).thenReturn('id:tr-9')
+        sc.tyro.bundle.html5.table.Tr foundRow = spTable.row('Row 9')
+        assertThat(foundRow.id(), is('tr-9'))
+        verify(js, times(1)).executeScript(anyString())
+    }
 }
