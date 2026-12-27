@@ -75,5 +75,56 @@ class WaitTest {
         }, Duration.ofSeconds(1))
         assert attempts.get() == 2
     }
+
+    @Test
+    @DisplayName("Should poll with 25/50/100/200/200 ms adaptive backoff and clamp to remaining deadline")
+    void waitUntilUsesAdaptiveBackoffAndClampsToDeadline() {
+        List<Long> sleeps = []
+        long nowNanos = 0L
+        AtomicInteger attempts = new AtomicInteger(0)
+
+        Wait.waitUntilWithClock(
+                { attempts.incrementAndGet() >= 6 },
+                null,
+                Duration.ofSeconds(2),
+                { nowNanos } as java.util.function.LongSupplier,
+                { long ms ->
+                    sleeps.add(ms)
+                    nowNanos += TimeUnit.MILLISECONDS.toNanos(ms)
+                } as Wait.Sleeper
+        )
+        assert attempts.get() == 6
+        assert sleeps == [25L, 50L, 100L, 200L, 200L]
+
+        // Verify deadline clamping: 210ms timeout should sleep 25, 50, 100, then clamp to 35ms
+        List<Long> clampedSleeps = []
+        long clampedNowNanos = 0L
+        assertThrows(AssertionError, {
+            Wait.waitUntilWithClock(
+                    { false },
+                    null,
+                    Duration.ofMillis(210),
+                    { clampedNowNanos } as java.util.function.LongSupplier,
+                    { long ms ->
+                        clampedSleeps.add(ms)
+                        clampedNowNanos += TimeUnit.MILLISECONDS.toNanos(ms)
+                    } as Wait.Sleeper
+            )
+        })
+        assert clampedSleeps == [25L, 50L, 100L, 35L]
+    }
+
+    @Test
+    @DisplayName("Should propagate InterruptedException directly when interrupted during sleep")
+    void waitUntilPropagatesInterruptedException() {
+        Thread.currentThread().interrupt()
+        try {
+            assertThrows(InterruptedException, {
+                Wait.waitUntil({ false }, Duration.ofSeconds(1))
+            })
+        } finally {
+            Thread.interrupted()
+        }
+    }
 }
 

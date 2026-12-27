@@ -15,6 +15,7 @@
  */
 package sc.tyro.core.internal
 
+import groovy.transform.PackageScope
 import org.hamcrest.Description
 import org.hamcrest.Matcher
 import org.hamcrest.StringDescription
@@ -24,6 +25,7 @@ import sc.tyro.core.TyroConfig
 
 import java.time.Duration
 import java.util.concurrent.TimeUnit
+import java.util.function.LongSupplier
 
 /**
  * @author Mathieu Carbou
@@ -31,20 +33,45 @@ import java.util.concurrent.TimeUnit
  */
 class Wait {
     private static final Logger LOGGER = LoggerFactory.getLogger(Wait)
+    private static final long INITIAL_INTERVAL_MILLIS = 25L
+    private static final long MAX_INTERVAL_MILLIS = 200L
+    private static final LongSupplier SYSTEM_CLOCK = new LongSupplier() {
+        @Override
+        long getAsLong() {
+            System.nanoTime()
+        }
+    }
+    private static final Sleeper THREAD_SLEEPER = new Sleeper() {
+        @Override
+        void sleep(long millis) throws InterruptedException {
+            Thread.sleep(millis)
+        }
+    }
+
+    @PackageScope
+    @FunctionalInterface
+    interface Sleeper {
+        void sleep(long millis) throws InterruptedException
+    }
 
     static void waitUntil(Closure c, Duration duration) {
         waitUntil(c, null, duration)
     }
 
     static void waitUntil(Closure c, Matcher what, Duration duration) {
+        waitUntilWithClock(c, what, duration, SYSTEM_CLOCK, THREAD_SLEEPER)
+    }
+
+    @PackageScope
+    static void waitUntilWithClock(Closure c, Matcher what, Duration duration, LongSupplier nanoClock, Sleeper sleeper) {
         boolean success = false
         long timeoutMillis = (duration != null) ? duration.toMillis() : TyroConfig.current().waitUntil.toMillis()
-        long intervalMillis = 200L
-        long deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(Math.max(0L, timeoutMillis))
+        long intervalMillis = INITIAL_INTERVAL_MILLIS
+        long deadlineNanos = nanoClock.asLong + TimeUnit.MILLISECONDS.toNanos(Math.max(0L, timeoutMillis))
 
         LOGGER.debug("WaitUntil: " + timeoutMillis)
         boolean firstAttempt = true
-        while (firstAttempt || System.nanoTime() < deadlineNanos) {
+        while (firstAttempt || nanoClock.asLong < deadlineNanos) {
             firstAttempt = false
             try {
                 if (what ? what.matches(c.delegate) : c()) {
@@ -56,11 +83,12 @@ class Wait {
                 LOGGER.debug('Retrying...')
             }
 
-            long remainingMillis = TimeUnit.NANOSECONDS.toMillis(deadlineNanos - System.nanoTime())
+            long remainingMillis = TimeUnit.NANOSECONDS.toMillis(deadlineNanos - nanoClock.asLong)
             if (remainingMillis <= 0L) {
                 break
             }
-            Thread.sleep(Math.min(intervalMillis, remainingMillis))
+            sleeper.sleep(Math.min(intervalMillis, remainingMillis))
+            intervalMillis = Math.min(intervalMillis * 2L, MAX_INTERVAL_MILLIS)
         }
 
         if (!success) {

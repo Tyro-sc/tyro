@@ -201,5 +201,81 @@ class TyroConfigTest {
         }
         assertThat(Tyro.config().waitUntil, is(equalTo(6.seconds)))
     }
+
+    @Test
+    @DisplayName("Should cache ClassGraph scans while respecting different Identifiers and ClassLoaders")
+    void scanCaching() {
+        TyroConfig.clearScanCache()
+        long baseline = TyroConfig.scanExecutionCount()
+
+        Identifiers acceptWidget = mock(Identifiers)
+        when(acceptWidget.hasIdentifier(Widget)).thenReturn(true)
+        Identifiers rejectAll = mock(Identifiers)
+        when(rejectAll.hasIdentifier(Widget)).thenReturn(false)
+
+        // First scan executes ClassGraph once
+        Tyro.configure {
+            it.identifiers = acceptWidget
+            scan 'sc.tyro.bundle'
+        }
+        assertThat(Tyro.config().componentTypes, contains(Widget))
+        assertThat(TyroConfig.scanExecutionCount(), is(baseline + 1L))
+
+        // Second scan with different Identifiers reuses cached ClassGraph result and applies new filter
+        Tyro.resetConfig()
+        Tyro.configure {
+            it.identifiers = rejectAll
+            scan 'sc.tyro.bundle'
+        }
+        assertThat(Tyro.config().componentTypes, is(empty()))
+        assertThat(TyroConfig.scanExecutionCount(), is(baseline + 1L))
+
+        // Different context ClassLoader triggers a separate scan entry
+        ClassLoader originalCl = Thread.currentThread().contextClassLoader
+        URLClassLoader childCl = new URLClassLoader(new URL[0], originalCl)
+        try {
+            Thread.currentThread().contextClassLoader = childCl
+            Tyro.resetConfig()
+            Tyro.configure {
+                it.identifiers = acceptWidget
+                scan 'sc.tyro.bundle'
+            }
+            assertThat(Tyro.config().componentTypes, contains(Widget))
+            assertThat(TyroConfig.scanExecutionCount(), is(baseline + 2L))
+        } finally {
+            Thread.currentThread().contextClassLoader = originalCl
+            childCl.close()
+        }
+
+        // Concurrent scans for the same package/loader key coalesce into a single ClassGraph execution
+        TyroConfig.clearScanCache()
+        long concurrentBaseline = TyroConfig.scanExecutionCount()
+        int threadCount = 4
+        ExecutorService pool = Executors.newFixedThreadPool(threadCount)
+        java.util.concurrent.CountDownLatch ready = new java.util.concurrent.CountDownLatch(threadCount)
+        java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1)
+        try {
+            List<Future<Set<Class<sc.tyro.core.component.Component>>>> futures = (1..threadCount).collect {
+                pool.submit({
+                    ready.countDown()
+                    start.await()
+                    Tyro.resetConfig()
+                    Tyro.configure {
+                        it.identifiers = acceptWidget
+                        scan 'sc.tyro.bundle'
+                    }
+                    return Tyro.config().componentTypes
+                } as Callable<Set<Class<sc.tyro.core.component.Component>>>)
+            }
+            ready.await()
+            start.countDown()
+            futures.each { Future<Set<Class<sc.tyro.core.component.Component>>> f ->
+                assertThat(f.get(), contains(Widget))
+            }
+            assertThat(TyroConfig.scanExecutionCount(), is(concurrentBaseline + 1L))
+        } finally {
+            pool.shutdownNow()
+        }
+    }
 }
 

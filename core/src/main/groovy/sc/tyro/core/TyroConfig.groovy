@@ -20,7 +20,11 @@ import sc.tyro.core.component.Component
 import sc.tyro.core.provider.NullScreenshotProvider
 import sc.tyro.core.provider.ScreenshotProvider
 
+import java.lang.ref.WeakReference
 import java.time.Duration
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionException
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Thread-scoped runtime configuration for Tyro.
@@ -30,6 +34,19 @@ import java.time.Duration
  */
 class TyroConfig {
     static final Duration DEFAULT_WAIT_UNTIL = Duration.ofSeconds(2)
+
+    private static final int MAX_SCAN_CACHE_SIZE = 64
+    private static final Map<ScanCacheKey, List<WeakReference<Class<Component>>>> SCAN_CACHE =
+            new LinkedHashMap<ScanCacheKey, List<WeakReference<Class<Component>>>>(16, 0.75f, true) {
+                @Override
+                @SuppressWarnings('UnusedMethodParameter')
+                protected boolean removeEldestEntry(Map.Entry<ScanCacheKey, List<WeakReference<Class<Component>>>> eldest) {
+                    size() > TyroConfig.MAX_SCAN_CACHE_SIZE
+                }
+            }
+    private static final Map<ScanCacheKey, CompletableFuture<List<Class<Component>>>> IN_FLIGHT_SCANS = new HashMap<>()
+    private static long scanCacheEpoch = 0L
+    private static final AtomicLong CLASSGRAPH_SCAN_COUNT = new AtomicLong(0L)
 
     private static final ThreadLocal<TyroConfig> ACTIVE = ThreadLocal.withInitial { new TyroConfig() }
 
@@ -43,6 +60,24 @@ class TyroConfig {
 
     private boolean deferScan = false
     private final List<Map<String, Object>> pendingScans = new ArrayList<>()
+
+    /**
+     * Clears the cached {@code ClassGraph} package scan results.
+     * Callers that dynamically mutate a {@link ClassLoader}'s classpath (for example, adding a component JAR
+     * without changing loader identity) must invoke this method before rescanning.
+     */
+    static void clearScanCache() {
+        synchronized (SCAN_CACHE) {
+            SCAN_CACHE.clear()
+            IN_FLIGHT_SCANS.clear()
+            scanCacheEpoch++
+        }
+    }
+
+    @groovy.transform.PackageScope
+    static long scanExecutionCount() {
+        CLASSGRAPH_SCAN_COUNT.get()
+    }
 
     static TyroConfig current() {
         ACTIVE.get()
@@ -195,7 +230,7 @@ class TyroConfig {
     }
 
     private void performScan(boolean replace, List<String> packageNames) {
-        List<String> validPackages = packageNames.findAll { it != null && !it.empty }
+        List<String> validPackages = new ArrayList<>(new LinkedHashSet<>(packageNames.findAll { it != null && !it.empty }))
         if (replace) {
             _scannedPackages.clear()
             _componentTypes.clear()
@@ -208,19 +243,149 @@ class TyroConfig {
         }
         _scannedPackages.addAll(validPackages)
         Set<ClassLoader> classLoaders = collectClassLoaders()
-        new ClassGraph()
-                .enableClassLoaders(classLoaders as ClassLoader[])
-                .enableNonSystemModules()
-                .enableClassInfo()
-                .acceptPackages(validPackages as String[])
-                .scan()
-                .withCloseable { scanResult ->
-                    _componentTypes.addAll(scanResult
-                            .getAllSubclasses(Component)
-                            .filter { !it.isInterface() && !it.isAbstract() }
-                            .collect { loadComponentClass(it.name, classLoaders) }
-                            .findAll { it != null && identifiers.hasIdentifier(it) })
+        List<Class<Component>> candidates = scanComponentSubclasses(validPackages, classLoaders)
+        _componentTypes.addAll(candidates.findAll { identifiers.hasIdentifier(it) })
+    }
+
+    @SuppressWarnings('CatchThrowable')
+    private static List<Class<Component>> scanComponentSubclasses(List<String> validPackages, Set<ClassLoader> classLoaders) {
+        ScanCacheKey key = new ScanCacheKey(validPackages, classLoaders)
+        CompletableFuture<List<Class<Component>>> inFlight = null
+        CompletableFuture<List<Class<Component>>> owned = null
+        long epoch = 0L
+
+        synchronized (SCAN_CACHE) {
+            List<Class<Component>> cached = lookupCachedScanLocked(key)
+            if (cached != null) {
+                return cached
+            }
+            inFlight = IN_FLIGHT_SCANS.get(key)
+            if (inFlight == null) {
+                owned = new CompletableFuture<>()
+                IN_FLIGHT_SCANS.put(key, owned)
+                epoch = scanCacheEpoch
+            }
+        }
+
+        if (inFlight != null) {
+            try {
+                return inFlight.join()
+            } catch (CompletionException e) {
+                Throwable cause = e.cause
+                if (cause instanceof RuntimeException) {
+                    throw (RuntimeException) cause
                 }
+                if (cause instanceof Error) {
+                    throw (Error) cause
+                }
+                throw e
+            }
+        }
+
+        try {
+            CLASSGRAPH_SCAN_COUNT.incrementAndGet()
+            List<Class<Component>> scanned
+            new ClassGraph()
+                    .enableClassLoaders(classLoaders as ClassLoader[])
+                    .enableNonSystemModules()
+                    .enableClassInfo()
+                    .acceptPackages(validPackages as String[])
+                    .scan()
+                    .withCloseable { scanResult ->
+                        scanned = scanResult
+                                .getAllSubclasses(Component)
+                                .filter { !it.isInterface() && !it.isAbstract() }
+                                .collect { loadComponentClass(it.name, classLoaders) }
+                                .findAll { it != null }
+                    }
+            List<WeakReference<Class<Component>>> refs = scanned.collect { new WeakReference<Class<Component>>(it) }
+            synchronized (SCAN_CACHE) {
+                if (scanCacheEpoch == epoch) {
+                    SCAN_CACHE.put(key, refs)
+                }
+                IN_FLIGHT_SCANS.remove(key, owned)
+            }
+            owned.complete(scanned)
+            return scanned
+        } catch (Throwable t) {
+            synchronized (SCAN_CACHE) {
+                IN_FLIGHT_SCANS.remove(key, owned)
+            }
+            owned.completeExceptionally(t)
+            throw t
+        }
+    }
+
+    private static List<Class<Component>> lookupCachedScanLocked(ScanCacheKey key) {
+        SCAN_CACHE.keySet().removeIf { it.stale }
+        List<WeakReference<Class<Component>>> refs = SCAN_CACHE.get(key)
+        if (refs == null) {
+            return null
+        }
+        List<Class<Component>> resolved = new ArrayList<>(refs.size())
+        for (WeakReference<Class<Component>> ref : refs) {
+            Class<Component> cls = ref.get()
+            if (cls == null) {
+                SCAN_CACHE.remove(key)
+                return null
+            }
+            resolved.add(cls)
+        }
+        return resolved
+    }
+
+    private static final class ScanCacheKey {
+        private final List<String> packages
+        private final List<WeakReference<ClassLoader>> classLoaders
+        private final int hash
+
+        ScanCacheKey(List<String> packages, Set<ClassLoader> loaders) {
+            this.packages = Collections.unmodifiableList(new ArrayList<>(packages))
+            List<WeakReference<ClassLoader>> refs = new ArrayList<>(loaders.size())
+            int h = this.packages.hashCode()
+            for (ClassLoader loader : loaders) {
+                refs.add(new WeakReference<ClassLoader>(loader))
+                h = 31 * h + System.identityHashCode(loader)
+            }
+            this.classLoaders = Collections.unmodifiableList(refs)
+            this.hash = h
+        }
+
+        boolean isStale() {
+            for (WeakReference<ClassLoader> ref : classLoaders) {
+                if (ref.get() == null) {
+                    return true
+                }
+            }
+            return false
+        }
+
+        @Override
+        int hashCode() {
+            hash
+        }
+
+        @Override
+        boolean equals(Object o) {
+            if (this.is(o)) {
+                return true
+            }
+            if (!(o instanceof ScanCacheKey)) {
+                return false
+            }
+            ScanCacheKey other = (ScanCacheKey) o
+            if (hash != other.hash || packages != other.packages || classLoaders.size() != other.classLoaders.size()) {
+                return false
+            }
+            for (int i = 0; i < classLoaders.size(); i++) {
+                ClassLoader a = classLoaders.get(i).get()
+                ClassLoader b = other.classLoaders.get(i).get()
+                if (a == null || b == null || !a.is(b)) {
+                    return false
+                }
+            }
+            return true
+        }
     }
 
     private static Set<ClassLoader> collectClassLoaders() {
