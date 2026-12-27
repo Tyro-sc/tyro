@@ -344,6 +344,8 @@ class SeleniumProvider implements Provider, sc.tyro.core.provider.ScopedFindProv
         check(component.id(), "Boolean(it.offsetWidth || it.offsetHeight || it.getClientRects().length)")
     }
 
+    private static final Class[] COMPONENT_ARG = [Component] as Class[]
+
     private static final ClassValue<Boolean> USES_DEFAULT_STATE_CHECKS = new ClassValue<Boolean>() {
         @Override
         protected Boolean computeValue(Class<?> type) {
@@ -356,17 +358,34 @@ class SeleniumProvider implements Provider, sc.tyro.core.provider.ScopedFindProv
         }
     }
 
+    private static boolean isDefaultCachedMethod(MetaMethod mm) {
+        if (!(mm instanceof org.codehaus.groovy.reflection.CachedMethod)) {
+            return false
+        }
+        Class<?> owner = mm.declaringClass.theClass
+        return owner == SeleniumProvider || (owner.isInterface() && owner.isAssignableFrom(SeleniumProvider))
+    }
+
+    private boolean usesDefaultProviderStateChecks() {
+        if (!USES_DEFAULT_STATE_CHECKS.get(this.getClass())) {
+            return false
+        }
+        MetaClass mc = this.getMetaClass()
+        return isDefaultCachedMethod(mc.pickMethod('enabled', COMPONENT_ARG)) &&
+                isDefaultCachedMethod(mc.pickMethod('visible', COMPONENT_ARG))
+    }
+
     @Override
     String interactiveState(Component component) {
-        if (!USES_DEFAULT_STATE_CHECKS.get(this.getClass())) {
+        if (!usesDefaultProviderStateChecks()) {
             try {
                 if (!component.available()) {
                     return 'unavailable'
                 }
-                if (!enabled(component)) {
+                if (!this.enabled(component)) {
                     return 'disabled'
                 }
-                if (!visible(component)) {
+                if (!this.visible(component)) {
                     return 'hidden'
                 }
                 return 'ok'

@@ -120,6 +120,10 @@ class SeleniumProviderTest {
     static class ScopeButton extends sc.tyro.bundle.html5.Button {
     }
 
+    @CssIdentifier(':\\73 cope > body button')
+    static class EscapedScopeButton extends sc.tyro.bundle.html5.Button {
+    }
+
     @Test
     @DisplayName("Should scope findAll safely with shadowed form querySelectorAll and :scope selectors")
     void scopedFindAllWithShadowedFormAndScopeSelector() {
@@ -144,14 +148,17 @@ class SeleniumProviderTest {
         """)
 
         sc.tyro.bundle.html5.Form form = $('#shadow-form') as sc.tyro.bundle.html5.Form
-        assert form.button('Scoped Action').id() == 'scoped-btn'
+        assert button('Scoped Action', form).id() == 'scoped-btn'
 
-        Config.componentTypes.add(ScopeButton)
+        Config.componentTypes.addAll([ScopeButton, EscapedScopeButton])
         try {
             List<ScopeButton> scoped = ((sc.tyro.core.provider.ScopedFindProvider) Config.provider).findAll(ScopeButton, form)
             assert scoped*.id() == ['scoped-btn']
+
+            List<EscapedScopeButton> escapedScoped = ((sc.tyro.core.provider.ScopedFindProvider) Config.provider).findAll(EscapedScopeButton, form)
+            assert escapedScoped*.id() == ['scoped-btn']
         } finally {
-            Config.componentTypes.remove(ScopeButton)
+            Config.componentTypes.removeAll([ScopeButton, EscapedScopeButton])
         }
     }
 }

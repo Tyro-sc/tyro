@@ -19,7 +19,7 @@
         if (!root) {
           return [];
         }
-        if (/:scope(?![\w-])/i.test(selector)) {
+        if (/:scope(?![\w-])/i.test(selector) || selector.indexOf('\\') !== -1) {
           elements = Array.prototype.filter.call(
             document.querySelectorAll(selector),
             function (el) {

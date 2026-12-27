@@ -434,6 +434,27 @@ class Tyro {
         return false
     }
 
+    private static final Class[] NO_ARGS = new Class[0]
+
+    private static boolean usesDefaultGroovyMethod(Object target, String methodName, Class<?> expectedOwner) {
+        if (!(target instanceof GroovyObject)) {
+            return true
+        }
+        MetaMethod mm = ((GroovyObject) target).getMetaClass().pickMethod(methodName, NO_ARGS)
+        if (!(mm instanceof org.codehaus.groovy.reflection.CachedMethod)) {
+            return false
+        }
+        Class<?> owner = mm.declaringClass.theClass
+        return owner == expectedOwner || (owner.isInterface() && owner.isAssignableFrom(expectedOwner))
+    }
+
+    private static boolean usesDefaultComponentStateChecks(Component cmp) {
+        USES_DEFAULT_STATE_CHECKS.get(cmp.getClass()) &&
+                usesDefaultGroovyMethod(cmp, 'available', Component) &&
+                usesDefaultGroovyMethod(cmp, 'enabled', Component) &&
+                usesDefaultGroovyMethod(cmp, 'visible', Component)
+    }
+
     private static final ClassValue<Boolean> USES_DEFAULT_STATE_CHECKS = new ClassValue<Boolean>() {
         @Override
         protected Boolean computeValue(Class<?> type) {
@@ -564,7 +585,7 @@ class Tyro {
     private static checkComponentStateFor(cmp, String action) {
         if (cmp instanceof Component &&
                 cmp.provider instanceof ComponentStateProvider &&
-                USES_DEFAULT_STATE_CHECKS.get(cmp.getClass()) &&
+                usesDefaultComponentStateChecks(cmp) &&
                 !isMockitoProxy(cmp) &&
                 !isMockitoProxy(cmp.provider)) {
             String lastState = 'unavailable'

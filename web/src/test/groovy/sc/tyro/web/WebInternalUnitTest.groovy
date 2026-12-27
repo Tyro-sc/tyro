@@ -554,5 +554,22 @@ class WebInternalUnitTest {
         when(js.executeScript(anyString())).thenReturn('ok')
         ComponentException ariaDisabledEx = assertThrows(ComponentException, { Tyro.clickOn(ariaBtn) })
         assertThat(ariaDisabledEx.message, is('Unable to click on disabled component'))
+
+        // Groovy metaclass override on component instance must not be bypassed
+        Button metaBtn = (Button) new Component(sp, new CachedMetaData(metaInfo: info, verifiedType: Button, idProvider: { [info] } as IdProvider)).asType(Button)
+        metaBtn.metaClass.enabled = { false }
+        reset(js)
+        when(js.executeScript(anyString())).thenReturn('ok')
+        ComponentException metaBtnDisabledEx = assertThrows(ComponentException, { Tyro.clickOn(metaBtn) })
+        assertThat(metaBtnDisabledEx.message, is('Unable to click on disabled component'))
+
+        // Groovy metaclass override on provider instance must not be bypassed
+        SeleniumProvider metaProvider = new SeleniumProvider(driver)
+        metaProvider.metaClass.enabled = { Component c -> false }
+        Button metaProvBtn = (Button) new Component(metaProvider, new CachedMetaData(metaInfo: info, verifiedType: Button, idProvider: { [info] } as IdProvider)).asType(Button)
+        reset(js)
+        when(js.executeScript(anyString())).thenReturn('ok')
+        ComponentException metaProvDisabledEx = assertThrows(ComponentException, { Tyro.clickOn(metaProvBtn) })
+        assertThat(metaProvDisabledEx.message, is('Unable to click on disabled component'))
     }
 }
