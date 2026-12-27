@@ -30,9 +30,12 @@ import sc.tyro.core.input.Key
 import sc.tyro.core.input.Keyboard
 import sc.tyro.core.input.Mouse
 import sc.tyro.core.internal.Wait
+import sc.tyro.core.provider.ComponentStateProvider
+import sc.tyro.core.provider.ScopedFindProvider
 import sc.tyro.core.support.*
 import sc.tyro.core.support.property.*
 
+import java.lang.reflect.Method
 import java.time.Duration
 import java.util.regex.Pattern
 
@@ -398,10 +401,87 @@ class Tyro {
         }
     }
 
+    private static final Method MOCKITO_MOCKING_DETAILS = resolveMockitoMockingDetails()
+    private static final Method MOCKITO_IS_MOCK = MOCKITO_MOCKING_DETAILS?.returnType?.getMethod('isMock')
+    private static final Method MOCKITO_IS_SPY = MOCKITO_MOCKING_DETAILS?.returnType?.getMethod('isSpy')
+
+    private static Method resolveMockitoMockingDetails() {
+        Method result = null
+        try {
+            Class<?> mockito = Tyro.classLoader.loadClass('org.mockito.Mockito')
+            result = mockito.getMethod('mockingDetails', Object)
+        } catch (ClassNotFoundException | NoSuchMethodException | LinkageError ignored) {
+            result = null
+        }
+        return result
+    }
+
+    private static boolean isMockitoProxy(Object instance) {
+        if (instance == null) {
+            return false
+        }
+        if (instance.getClass().name.contains('$MockitoMock$')) {
+            return true
+        }
+        if (MOCKITO_MOCKING_DETAILS != null && MOCKITO_IS_MOCK != null && MOCKITO_IS_SPY != null) {
+            try {
+                Object details = MOCKITO_MOCKING_DETAILS.invoke(null, instance)
+                return Boolean.TRUE == MOCKITO_IS_MOCK.invoke(details) || Boolean.TRUE == MOCKITO_IS_SPY.invoke(details)
+            } catch (ReflectiveOperationException ignored) {
+                return false
+            }
+        }
+        return false
+    }
+
+    private static final Class[] NO_ARGS = new Class[0]
+
+    private static boolean usesDefaultGroovyMethod(Object target, String methodName, Class<?> expectedOwner) {
+        if (!(target instanceof GroovyObject)) {
+            return true
+        }
+        MetaMethod mm = ((GroovyObject) target).getMetaClass().pickMethod(methodName, NO_ARGS)
+        if (!(mm instanceof org.codehaus.groovy.reflection.CachedMethod)) {
+            return false
+        }
+        Class<?> owner = mm.declaringClass.theClass
+        return owner == expectedOwner || (owner.isInterface() && owner.isAssignableFrom(expectedOwner))
+    }
+
+    private static boolean usesDefaultComponentStateChecks(Component cmp) {
+        USES_DEFAULT_STATE_CHECKS.get(cmp.getClass()) &&
+                usesDefaultGroovyMethod(cmp, 'available', Component) &&
+                usesDefaultGroovyMethod(cmp, 'enabled', Component) &&
+                usesDefaultGroovyMethod(cmp, 'visible', Component)
+    }
+
+    private static final ClassValue<Boolean> USES_DEFAULT_STATE_CHECKS = new ClassValue<Boolean>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            if (type.name.contains('$MockitoMock$')) {
+                return false
+            }
+            try {
+                return type.getMethod('available').declaringClass == Component &&
+                        type.getMethod('enabled').declaringClass == Component &&
+                        type.getMethod('visible').declaringClass == Component
+            } catch (NoSuchMethodException ignored) {
+                return false
+            }
+        }
+    }
+
+    private static <T extends Component> List<T> findCandidates(Provider provider, Class<T> clazz, Component parent) {
+        if (parent != null && provider instanceof ScopedFindProvider) {
+            return ((ScopedFindProvider) provider).findAll(clazz, parent)
+        }
+        return provider.findAll(clazz)
+    }
+
     static <T extends Component> T findByLabel(String label, Class<T> clazz, Component parent) {
         Provider currentProvider = TyroConfig.current().provider
         boolean hasPlaceholderSupport = PlaceholderSupport.isAssignableFrom(clazz)
-        List<T> matched = currentProvider.findAll(superClassOf(clazz))
+        List<T> matched = findCandidates(currentProvider, superClassOf(clazz), parent)
                 .findAll {
                     (LabelSupport.isAssignableFrom(clazz) ? it.label() == label : false) || (hasPlaceholderSupport ? it.placeholder() == label : false)
                 }
@@ -413,7 +493,7 @@ class Tyro {
             }
         }
         Set<T> components = new LinkedHashSet<>(byId.values())
-        if (parent != null) {
+        if (parent != null && !(currentProvider instanceof ScopedFindProvider)) {
             components = components.findAll { currentProvider.contains(parent, it) }
         }
 
@@ -422,8 +502,9 @@ class Tyro {
 
     static <T extends Component> T findByText(String text, Class<T> clazz, Component parent) {
         Provider currentProvider = TyroConfig.current().provider
-        Set<T> components = currentProvider.findAll(superClassOf(clazz)).findAll { (TextSupport.isAssignableFrom(clazz) ? it.text() == text : false) }.toSet()
-        if (parent != null) {
+        Set<T> components = findCandidates(currentProvider, superClassOf(clazz), parent)
+                .findAll { (TextSupport.isAssignableFrom(clazz) ? it.text() == text : false) }.toSet()
+        if (parent != null && !(currentProvider instanceof ScopedFindProvider)) {
             components = components.findAll { currentProvider.contains(parent, it) }
         }
 
@@ -432,8 +513,9 @@ class Tyro {
 
     static <T extends Component> T findByValue(String value, Class<T> clazz, Component parent) {
         Provider currentProvider = TyroConfig.current().provider
-        Set<T> components = currentProvider.findAll(superClassOf(clazz)).findAll { (ValueSupport.isAssignableFrom(clazz) ? it.value() == value : false) }.toSet()
-        if (parent != null) {
+        Set<T> components = findCandidates(currentProvider, superClassOf(clazz), parent)
+                .findAll { (ValueSupport.isAssignableFrom(clazz) ? it.value() == value : false) }.toSet()
+        if (parent != null && !(currentProvider instanceof ScopedFindProvider)) {
             components = components.findAll { currentProvider.contains(parent, it) }
         }
 
@@ -442,8 +524,9 @@ class Tyro {
 
     static <T extends Component> T findByTitle(String title, Class<T> clazz, Component parent) {
         Provider currentProvider = TyroConfig.current().provider
-        Set<T> components = currentProvider.findAll(superClassOf(clazz)).findAll { (TitleSupport.isAssignableFrom(clazz) ? it.title() == title : false) }.toSet()
-        if (parent != null) {
+        Set<T> components = findCandidates(currentProvider, superClassOf(clazz), parent)
+                .findAll { (TitleSupport.isAssignableFrom(clazz) ? it.title() == title : false) }.toSet()
+        if (parent != null && !(currentProvider instanceof ScopedFindProvider)) {
             components = components.findAll { currentProvider.contains(parent, it) }
         }
 
@@ -500,6 +583,31 @@ class Tyro {
     }
 
     private static checkComponentStateFor(cmp, String action) {
+        if (cmp instanceof Component &&
+                cmp.provider instanceof ComponentStateProvider &&
+                usesDefaultComponentStateChecks(cmp) &&
+                !isMockitoProxy(cmp) &&
+                !isMockitoProxy(cmp.provider)) {
+            String lastState = 'unavailable'
+            try {
+                waitUntil({
+                    if (!cmp.available()) {
+                        lastState = 'unavailable'
+                        return false
+                    }
+                    String state = ((ComponentStateProvider) cmp.provider).interactiveState(cmp)
+                    if (state == 'ok') {
+                        return true
+                    }
+                    lastState = (state == 'disabled' || state == 'hidden') ? state : 'unavailable'
+                    return false
+                })
+                return
+            } catch (AssertionError ignored) {
+                throw new ComponentException("Unable to ${action} on ${lastState} component")
+            }
+        }
+
         try {
             waitUntil({ cmp.available() })
         } catch (AssertionError ignored) {

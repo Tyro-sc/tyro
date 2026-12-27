@@ -115,4 +115,50 @@ class SeleniumProviderTest {
         assertThat(componentScreenshot, anExistingFile())
         assertThat(pageScreenshot, anExistingFile())
     }
+
+    @CssIdentifier(':scope > body button')
+    static class ScopeButton extends sc.tyro.bundle.html5.Button {
+    }
+
+    @CssIdentifier(':\\73 cope > body button')
+    static class EscapedScopeButton extends sc.tyro.bundle.html5.Button {
+    }
+
+    @Test
+    @DisplayName("Should scope findAll safely with shadowed form querySelectorAll and :scope selectors")
+    void scopedFindAllWithShadowedFormAndScopeSelector() {
+        visit BASE_URL + 'popup.html'
+
+        Config.provider.runScript("""
+            const form = document.createElement('form');
+            form.id = 'shadow-form';
+            const input = document.createElement('input');
+            input.name = 'querySelectorAll';
+            const insideBtn = document.createElement('button');
+            insideBtn.id = 'scoped-btn';
+            insideBtn.textContent = 'Scoped Action';
+            form.appendChild(input);
+            form.appendChild(insideBtn);
+            document.body.appendChild(form);
+
+            const outsideBtn = document.createElement('button');
+            outsideBtn.id = 'outside-btn';
+            outsideBtn.textContent = 'Outside Action';
+            document.body.appendChild(outsideBtn);
+        """)
+
+        sc.tyro.bundle.html5.Form form = $('#shadow-form') as sc.tyro.bundle.html5.Form
+        assert button('Scoped Action', form).id() == 'scoped-btn'
+
+        Config.componentTypes.addAll([ScopeButton, EscapedScopeButton])
+        try {
+            List<ScopeButton> scoped = ((sc.tyro.core.provider.ScopedFindProvider) Config.provider).findAll(ScopeButton, form)
+            assert scoped*.id() == ['scoped-btn']
+
+            List<EscapedScopeButton> escapedScoped = ((sc.tyro.core.provider.ScopedFindProvider) Config.provider).findAll(EscapedScopeButton, form)
+            assert escapedScoped*.id() == ['scoped-btn']
+        } finally {
+            Config.componentTypes.removeAll([ScopeButton, EscapedScopeButton])
+        }
+    }
 }

@@ -433,4 +433,143 @@ class WebInternalUnitTest {
         ComponentException ex2 = assertThrows(ComponentException, { meta2.metaInfo(new Button()) })
         assertThat(ex2.message, is("Expected a Button for component with id 'el-2', but was: Div"))
     }
+
+    @Test
+    @DisplayName("Should scope findAll(Class, parent) directly in JS and skip post-hoc contains checks")
+    void scopedFindAllByParent() {
+        WebDriver driver = mock(WebDriver, withSettings().extraInterfaces(org.openqa.selenium.JavascriptExecutor))
+        org.openqa.selenium.JavascriptExecutor js = (org.openqa.selenium.JavascriptExecutor) driver
+        SeleniumProvider sp = new SeleniumProvider(driver)
+        Tyro.configure {
+            it.provider = sp
+            it.identifiers = new WebIdentifiers()
+        }
+        Config.componentTypes.addAll([
+                Button,
+                sc.tyro.bundle.html5.heading.H1,
+                sc.tyro.bundle.html5.heading.H2
+        ])
+
+        Component parent = mock(Component)
+        when(parent.id()).thenReturn('form-1')
+
+        // Single-selector scoped findAll(Button, parent)
+        when(js.executeScript(anyString())).thenReturn('[{"id":"b1","node":"button"}]')
+        List<Button> buttons = sp.findAll(Button, parent)
+        assertThat(buttons, hasSize(1))
+        assertThat(buttons[0].id(), is('b1'))
+
+        org.mockito.ArgumentCaptor<String> captor = org.mockito.ArgumentCaptor.forClass(String)
+        verify(js, times(1)).executeScript((String) captor.capture())
+        assertThat(captor.value, containsString('"form-1"'))
+
+        // Multi-subclass batched scoped findAll(Heading, parent)
+        reset(js)
+        when(js.executeScript(anyString())).thenReturn('{"0":[{"id":"h1-1","node":"h1"}],"1":[]}')
+        List<sc.tyro.core.component.Heading> headings = sp.findAll(sc.tyro.core.component.Heading, parent)
+        assertThat(headings, hasSize(1))
+        assertThat(headings[0].id(), is('h1-1'))
+        verify(js, times(1)).executeScript(anyString())
+
+        // End-to-end findByText(text, Button, parent) scopes in JS and skips Node.prototype.contains
+        reset(js)
+        when(js.executeScript(anyString()))
+                .thenReturn('[{"id":"b1","node":"button"}]')
+                .thenReturn('Save')
+        Button found = Tyro.findByText('Save', Button, parent)
+        assertThat(found.id(), is('b1'))
+        org.mockito.ArgumentCaptor<String> findByTextCaptor = org.mockito.ArgumentCaptor.forClass(String)
+        verify(js, times(2)).executeScript((String) findByTextCaptor.capture())
+        assertThat(findByTextCaptor.allValues[0], containsString('"form-1"'))
+        assertThat(findByTextCaptor.allValues.any { it.contains('Node.prototype.contains') }, is(false))
+
+        // Missing parent returns empty list without throwing
+        Component missingParent = mock(Component)
+        when(missingParent.id()).thenThrow(new ComponentException('not found'))
+        assertThat(sp.findAll(Button, missingParent), is(empty()))
+    }
+
+    @Test
+    @DisplayName("Should check enabled and visible in one JS round-trip via interactiveState() on clickOn")
+    void singleRoundTripClickStateCheck() {
+        WebDriver driver = mock(WebDriver, withSettings().extraInterfaces(org.openqa.selenium.JavascriptExecutor, org.openqa.selenium.interactions.Interactive))
+        org.openqa.selenium.JavascriptExecutor js = (org.openqa.selenium.JavascriptExecutor) driver
+        org.openqa.selenium.WebElement element = mock(org.openqa.selenium.WebElement)
+        when(driver.findElement(org.openqa.selenium.By.id('btn-1'))).thenReturn(element)
+
+        SeleniumProvider sp = new SeleniumProvider(driver)
+        Tyro.configure {
+            it.provider = sp
+            it.identifiers = new WebIdentifiers()
+            waitUntil = java.time.Duration.ofMillis(50)
+        }
+
+        // Disabled button reports exact disabled error in single interactiveState check
+        MetaInfo info = new MetaInfo(id: 'btn-1', node: 'button')
+        Button btn = (Button) new Component(sp, new CachedMetaData(metaInfo: info, verifiedType: Button, idProvider: { [info] } as IdProvider)).asType(Button)
+
+        when(js.executeScript(anyString())).thenReturn('disabled')
+        ComponentException disabledEx = assertThrows(ComponentException, { Tyro.clickOn(btn) })
+        assertThat(disabledEx.message, is('Unable to click on disabled component'))
+
+        when(js.executeScript(anyString())).thenReturn('hidden')
+        ComponentException hiddenEx = assertThrows(ComponentException, { Tyro.clickOn(btn) })
+        assertThat(hiddenEx.message, is('Unable to click on hidden component'))
+
+        // Happy path: 1 JS call for interactiveState + 1 JS call for click scroll/option check
+        reset(js, element)
+        when(driver.findElement(org.openqa.selenium.By.id('btn-1'))).thenReturn(element)
+        when(js.executeScript(anyString())).thenReturn('ok', 'false')
+        Tyro.clickOn(btn)
+        verify(js, times(2)).executeScript(anyString())
+        verify((org.openqa.selenium.interactions.Interactive) driver, times(1)).perform(anyCollection())
+
+        // Missing component returns 'unavailable' without throwing from interactiveState
+        Component missing = mock(Component)
+        when(missing.id()).thenThrow(new ComponentException('not found'))
+        assertThat(sp.interactiveState(missing), is('unavailable'))
+
+        // Inline Mockito spy with stubbed enabled() = false must not be bypassed by interactiveState()
+        reset(js)
+        when(js.executeScript(anyString())).thenReturn('ok')
+        Button spiedBtn = spy(btn)
+        doReturn(false).when(spiedBtn).enabled()
+        ComponentException spyDisabledEx = assertThrows(ComponentException, { Tyro.clickOn(spiedBtn) })
+        assertThat(spyDisabledEx.message, is('Unable to click on disabled component'))
+
+        // SeleniumProvider subclass overriding enabled(Component) must be respected
+        SeleniumProvider ariaProvider = new SeleniumProvider(driver) {
+            @Override
+            boolean enabled(Component component) {
+                return false
+            }
+        }
+        Tyro.configure {
+            it.provider = ariaProvider
+            it.identifiers = new WebIdentifiers()
+            waitUntil = java.time.Duration.ofMillis(50)
+        }
+        Button ariaBtn = (Button) new Component(ariaProvider, new CachedMetaData(metaInfo: info, verifiedType: Button, idProvider: { [info] } as IdProvider)).asType(Button)
+        reset(js)
+        when(js.executeScript(anyString())).thenReturn('ok')
+        ComponentException ariaDisabledEx = assertThrows(ComponentException, { Tyro.clickOn(ariaBtn) })
+        assertThat(ariaDisabledEx.message, is('Unable to click on disabled component'))
+
+        // Groovy metaclass override on component instance must not be bypassed
+        Button metaBtn = (Button) new Component(sp, new CachedMetaData(metaInfo: info, verifiedType: Button, idProvider: { [info] } as IdProvider)).asType(Button)
+        metaBtn.metaClass.enabled = { false }
+        reset(js)
+        when(js.executeScript(anyString())).thenReturn('ok')
+        ComponentException metaBtnDisabledEx = assertThrows(ComponentException, { Tyro.clickOn(metaBtn) })
+        assertThat(metaBtnDisabledEx.message, is('Unable to click on disabled component'))
+
+        // Groovy metaclass override on provider instance must not be bypassed
+        SeleniumProvider metaProvider = new SeleniumProvider(driver)
+        metaProvider.metaClass.enabled = { Component c -> false }
+        Button metaProvBtn = (Button) new Component(metaProvider, new CachedMetaData(metaInfo: info, verifiedType: Button, idProvider: { [info] } as IdProvider)).asType(Button)
+        reset(js)
+        when(js.executeScript(anyString())).thenReturn('ok')
+        ComponentException metaProvDisabledEx = assertThrows(ComponentException, { Tyro.clickOn(metaProvBtn) })
+        assertThat(metaProvDisabledEx.message, is('Unable to click on disabled component'))
+    }
 }
