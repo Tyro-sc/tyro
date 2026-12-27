@@ -91,7 +91,7 @@ class WaitTest {
                 { long ms ->
                     sleeps.add(ms)
                     nowNanos += TimeUnit.MILLISECONDS.toNanos(ms)
-                } as java.util.function.LongConsumer
+                } as Wait.Sleeper
         )
         assert attempts.get() == 6
         assert sleeps == [25L, 50L, 100L, 200L, 200L]
@@ -108,10 +108,23 @@ class WaitTest {
                     { long ms ->
                         clampedSleeps.add(ms)
                         clampedNowNanos += TimeUnit.MILLISECONDS.toNanos(ms)
-                    } as java.util.function.LongConsumer
+                    } as Wait.Sleeper
             )
         })
         assert clampedSleeps == [25L, 50L, 100L, 35L]
+    }
+
+    @Test
+    @DisplayName("Should propagate InterruptedException directly when interrupted during sleep")
+    void waitUntilPropagatesInterruptedException() {
+        Thread.currentThread().interrupt()
+        try {
+            assertThrows(InterruptedException, {
+                Wait.waitUntil({ false }, Duration.ofSeconds(1))
+            })
+        } finally {
+            Thread.interrupted()
+        }
     }
 }
 

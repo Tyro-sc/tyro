@@ -25,7 +25,6 @@ import sc.tyro.core.TyroConfig
 
 import java.time.Duration
 import java.util.concurrent.TimeUnit
-import java.util.function.LongConsumer
 import java.util.function.LongSupplier
 
 /**
@@ -36,17 +35,35 @@ class Wait {
     private static final Logger LOGGER = LoggerFactory.getLogger(Wait)
     private static final long INITIAL_INTERVAL_MILLIS = 25L
     private static final long MAX_INTERVAL_MILLIS = 200L
+    private static final LongSupplier SYSTEM_CLOCK = new LongSupplier() {
+        @Override
+        long getAsLong() {
+            System.nanoTime()
+        }
+    }
+    private static final Sleeper THREAD_SLEEPER = new Sleeper() {
+        @Override
+        void sleep(long millis) throws InterruptedException {
+            Thread.sleep(millis)
+        }
+    }
+
+    @PackageScope
+    @FunctionalInterface
+    interface Sleeper {
+        void sleep(long millis) throws InterruptedException
+    }
 
     static void waitUntil(Closure c, Duration duration) {
         waitUntil(c, null, duration)
     }
 
     static void waitUntil(Closure c, Matcher what, Duration duration) {
-        waitUntilWithClock(c, what, duration, System.&nanoTime as LongSupplier, { long ms -> Thread.sleep(ms) } as LongConsumer)
+        waitUntilWithClock(c, what, duration, SYSTEM_CLOCK, THREAD_SLEEPER)
     }
 
     @PackageScope
-    static void waitUntilWithClock(Closure c, Matcher what, Duration duration, LongSupplier nanoClock, LongConsumer sleeper) {
+    static void waitUntilWithClock(Closure c, Matcher what, Duration duration, LongSupplier nanoClock, Sleeper sleeper) {
         boolean success = false
         long timeoutMillis = (duration != null) ? duration.toMillis() : TyroConfig.current().waitUntil.toMillis()
         long intervalMillis = INITIAL_INTERVAL_MILLIS
@@ -70,7 +87,7 @@ class Wait {
             if (remainingMillis <= 0L) {
                 break
             }
-            sleeper.accept(Math.min(intervalMillis, remainingMillis))
+            sleeper.sleep(Math.min(intervalMillis, remainingMillis))
             intervalMillis = Math.min(intervalMillis * 2L, MAX_INTERVAL_MILLIS)
         }
 

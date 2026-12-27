@@ -69,6 +69,7 @@ class TyroConfig {
     static void clearScanCache() {
         synchronized (SCAN_CACHE) {
             SCAN_CACHE.clear()
+            IN_FLIGHT_SCANS.clear()
             scanCacheEpoch++
         }
     }
