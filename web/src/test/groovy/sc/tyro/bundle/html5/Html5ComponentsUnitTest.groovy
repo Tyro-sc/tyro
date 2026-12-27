@@ -288,15 +288,16 @@ class Html5ComponentsUnitTest {
         when(provider.findAll(Option, By.expression('select:disabled [id="grp-1"] option, [id="grp-1"]:disabled option, [id="grp-1"] option:disabled, [id="grp-1"] option[disabled]'))).thenReturn([optB])
         assert group.disabledItems() == [optB]
 
-        // MultiSelect.visibleItems() single-round-trip query (handles hidden select, display:none options, empty select, and default size)
+        // MultiSelect.visibleItems() and visibleItemValues() single-round-trip queries
         MultiSelect ms = new MultiSelect()
         ms.provider = provider
         ms.meta = metaFor('ms-vis')
-        when(provider.getJson(contains('effectiveSize'))).thenReturn([])
+        when(provider.getJson(contains('closest(\'optgroup\')'))).thenReturn([])
         assertThat(ms.visibleItems(), is(empty()))
 
-        when(provider.getJson(contains('effectiveSize'))).thenReturn(['opt-a', 'opt-b'])
+        when(provider.getJson(contains('closest(\'optgroup\')'))).thenReturn(['opt-a', 'opt-b'])
         assert ms.visibleItems() == [optA, optB]
+        assert ms.visibleItemValues() == ['opt-a', 'opt-b']
 
         // Pre-populated CachedMetaData on SeleniumProvider avoids extra metadata lookups on id()
         org.openqa.selenium.WebDriver driver = mock(org.openqa.selenium.WebDriver, withSettings().extraInterfaces(org.openqa.selenium.JavascriptExecutor))

@@ -26,16 +26,23 @@ import static java.lang.String.valueOf
  * @since 1.0.0
  */
 class VisibleItemsMatcher extends CollectionPropertyMatcher<ItemSupport, Item> {
+    private final boolean valueBased
+
     VisibleItemsMatcher(String... values) {
         super(ItemSupport, values ? values.collect { new DummyItem(it) } : [])
+        this.valueBased = true
     }
 
     VisibleItemsMatcher(Item... items) {
         super(ItemSupport, items ? Arrays.asList(items) : [])
+        this.valueBased = false
     }
 
     @Override
     protected List<Item> actualElements(ItemSupport component) {
+        if (valueBased && component.metaClass.respondsTo(component, 'visibleItemValues')) {
+            return ((List<?>) component.visibleItemValues()).collect { new DummyItem(it) } as List<Item>
+        }
         component.metaClass.respondsTo(component, 'visibleItems')
                 ? (List<Item>) component.visibleItems()
                 : component.items().findAll { item -> item.visible() }

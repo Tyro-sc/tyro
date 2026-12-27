@@ -36,6 +36,14 @@ class VisibleItemMatcher extends PropertyMatcher<ItemSupport> {
         this.item = item
     }
 
+    private static Object firstVisibleValue(ItemSupport component) {
+        if (component.metaClass.respondsTo(component, 'visibleItemValues')) {
+            List<?> values = (List<?>) component.visibleItemValues()
+            return values ? values[0] : null
+        }
+        firstVisible(component)?.value()
+    }
+
     private static Item firstVisible(ItemSupport component) {
         if (component.metaClass.respondsTo(component, 'visibleItems')) {
             List<? extends Item> visible = (List<? extends Item>) component.visibleItems()
@@ -47,7 +55,7 @@ class VisibleItemMatcher extends PropertyMatcher<ItemSupport> {
     @Override
     protected boolean matchesSafely(ItemSupport component) {
         if (value) {
-            return firstVisible(component)?.value() == value
+            return firstVisibleValue(component) == value
         }
         firstVisible(component) == item
     }
@@ -59,6 +67,6 @@ class VisibleItemMatcher extends PropertyMatcher<ItemSupport> {
 
     @Override
     protected void describeMismatchSafely(ItemSupport component, Description mismatchDescription) {
-        mismatchDescription.appendText('has visible item ').appendValue(firstVisible(component)?.value())
+        mismatchDescription.appendText('has visible item ').appendValue(firstVisibleValue(component))
     }
 }

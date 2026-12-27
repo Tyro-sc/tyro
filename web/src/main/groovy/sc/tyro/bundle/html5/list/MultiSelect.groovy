@@ -44,6 +44,10 @@ class MultiSelect extends ListBox implements Validity, ItemQuerySupport {
         OptionQueries.visibleItems(this)
     }
 
+    List<String> visibleItemValues() {
+        OptionQueries.visibleItemValues(this)
+    }
+
     @Override
     List<OptionGroup> groups() {
         provider.findAll(OptionGroup, By.expression("${CssSelectors.byId(id())} optgroup"))

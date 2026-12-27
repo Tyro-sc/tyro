@@ -107,29 +107,43 @@ class ItemQuerySupportMatcherTest {
     }
 
     @Test
-    @DisplayName("Should use visibleItems() fast path in VisibleItemMatcher and VisibleItemsMatcher when available")
+    @DisplayName("Should use visibleItemValues() / visibleItems() fast paths in VisibleItemMatcher and VisibleItemsMatcher")
     void visibleItemsFastPath() {
         Item visible = mock(Item)
         when(visible.value()).thenReturn('V1')
 
-        def cmp = new VisibleListStub([visible])
+        def cmp = new VisibleListStub([visible], ['V1'])
         assertThat(cmp, has(visibleItem('V1')))
         assertThat(cmp, has(visibleItems('V1')))
         assertThat(cmp, has(1.visibleItems))
         assertThat(cmp.itemsCalled, is(false))
+        assertThat(cmp.visibleItemsCalled, is(false))
         verify(visible, never()).visible()
+        verify(visible, never()).value()
+
+        // Item... overload uses real visibleItems() to preserve custom equals()
+        assertThat(cmp, has(visibleItems(visible)))
+        assertThat(cmp.visibleItemsCalled, is(true))
     }
 
     private static class VisibleListStub implements sc.tyro.core.support.property.ItemSupport {
         final List<Item> visible
+        final List<String> visibleValues
         boolean itemsCalled = false
+        boolean visibleItemsCalled = false
 
-        VisibleListStub(List<Item> visible) {
+        VisibleListStub(List<Item> visible, List<String> visibleValues) {
             this.visible = visible
+            this.visibleValues = visibleValues
         }
 
         List<Item> visibleItems() {
+            visibleItemsCalled = true
             visible
+        }
+
+        List<String> visibleItemValues() {
+            visibleValues
         }
 
         @Override

@@ -31,6 +31,9 @@ class VisibleItemsSizeMatcher extends PropertyMatcher<ItemSupport> {
     }
 
     private static int visibleCount(ItemSupport component) {
+        if (component.metaClass.respondsTo(component, 'visibleItemValues')) {
+            return ((List<?>) component.visibleItemValues()).size()
+        }
         (component.metaClass.respondsTo(component, 'visibleItems')
                 ? component.visibleItems()
                 : component.items().findAll { item -> item.visible() }).size()
