@@ -161,8 +161,32 @@ class GroovyExtensions {
         }
     }
 
+    private static final ClassValue<Matcher> STATELESS_STATE_MATCHERS = new ClassValue<Matcher>() {
+        @Override
+        protected Matcher computeValue(Class<?> type) {
+            if (!StateMatcher.isAssignableFrom(type) || hasInstanceFields(type)) {
+                return null
+            }
+            return is((StateMatcher) type.getDeclaredConstructor().newInstance())
+        }
+    }
+
+    private static boolean hasInstanceFields(Class<?> type) {
+        Class<?> current = type
+        while (current != null && current != StateMatcher && current != Object) {
+            for (java.lang.reflect.Field field : current.declaredFields) {
+                if (!java.lang.reflect.Modifier.isStatic(field.modifiers) && !field.synthetic) {
+                    return true
+                }
+            }
+            current = current.superclass
+        }
+        return false
+    }
+
     static void be(Component component, Class<StateMatcher> matcher) {
-        component.addBlock(is(matcher.getDeclaredConstructor().newInstance()))
+        Matcher cached = STATELESS_STATE_MATCHERS.get(matcher)
+        component.addBlock(cached != null ? cached : is(matcher.getDeclaredConstructor().newInstance()))
     }
 
     static void contain(Component component, Component... components) {

@@ -158,12 +158,10 @@ class Html5ComponentsUnitTest {
         assertThat(ms.group('Missing'), is(nullValue()))
 
         Option opt1 = mock(Option)
-        when(opt1.selected()).thenReturn(true)
-        Option opt2 = mock(Option)
-        when(opt2.selected()).thenReturn(false)
-        when(provider.findAll(eq(Option), any(By))).thenReturn([opt1, opt2])
+        when(provider.findAll(Option, By.expression('[id="ms-1"] option:checked'))).thenReturn([opt1])
 
         assert ms.selectedItems() == [opt1]
+        verify(opt1, never()).selected()
     }
 
     @Test
@@ -202,6 +200,42 @@ class Html5ComponentsUnitTest {
         select.meta = metaFor('sel-1')
         assert select.empty()
         verify(provider, times(1)).check(eq('sel-1'), anyString())
+        verify(provider, never()).findAll(any(), any())
+    }
+
+    @Test
+    @DisplayName("Should escape CSS attribute IDs and avoid extra eval round-trips in Table.footerRows, Dl.terms, and Th.cells")
+    void cssSelectorEscapingAndSingleEvalQueries() {
+        assertThat(sc.tyro.web.internal.CssSelectors.byId('a.b"c\\d\ne'), is('[id="a.b\\"c\\\\d\\a e"]'))
+
+        Provider provider = mock(Provider)
+
+        sc.tyro.bundle.html5.table.Table table = new sc.tyro.bundle.html5.table.Table()
+        table.provider = provider
+        table.meta = metaFor('tbl"1')
+        when(provider.findAll(sc.tyro.bundle.html5.table.Tr, By.expression('[id="tbl\\"1"] > tfoot > tr'))).thenReturn([])
+        assertThat(table.footerRows(), is(empty()))
+        verify(provider, never()).eval(anyString(), anyString())
+
+        sc.tyro.bundle.html5.list.Dl dl = new sc.tyro.bundle.html5.list.Dl()
+        dl.provider = provider
+        dl.meta = metaFor('dl.1')
+        when(provider.findAll(sc.tyro.bundle.html5.list.Dt, By.expression('[id="dl.1"] > dt, [id="dl.1"] > div > dt'))).thenReturn([])
+        assertThat(dl.terms(), is(empty()))
+        verify(provider, never()).eval(anyString(), anyString())
+
+        sc.tyro.bundle.html5.table.Th th = new sc.tyro.bundle.html5.table.Th()
+        th.provider = provider
+        th.meta = metaFor('th-1')
+        when(provider.eval(eq('th-1'), anyString())).thenReturn('#tbl-1 tbody tr td:nth-child(2)')
+        when(provider.findAll(sc.tyro.bundle.html5.table.Td, By.expression('#tbl-1 tbody tr td:nth-child(2)'))).thenReturn([])
+        assertThat(th.cells(), is(empty()))
+        verify(provider, times(1)).eval(eq('th-1'), anyString())
+
+        // Detached th (no enclosing table) returns empty without calling findAll
+        reset(provider)
+        when(provider.eval(eq('th-1'), anyString())).thenReturn('')
+        assertThat(th.cells(), is(empty()))
         verify(provider, never()).findAll(any(), any())
     }
 }

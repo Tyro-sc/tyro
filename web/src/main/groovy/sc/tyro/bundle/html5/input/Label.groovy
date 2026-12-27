@@ -25,7 +25,7 @@ import sc.tyro.core.component.Component
 class Label {
     private static final String expr =
         "(() => {" +
-            "   const labelsFor = Array.from(document.querySelectorAll('label')).filter(l => l.htmlFor === it.id);" +
+            "   const labelsFor = it.labels ? Array.from(it.labels).filter(l => l.htmlFor === it.id) : (it.id ? Array.from(document.querySelectorAll('label[for=\"' + CSS.escape(it.id) + '\"]')) : []);" +
             "   if (labelsFor.length > 0) return labelsFor.map(l => l.textContent).join('').trim();" +
             "   const prev = it.previousElementSibling;" +
             "   if (prev && prev.matches('label')) return prev.textContent;" +

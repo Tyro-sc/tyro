@@ -47,8 +47,7 @@ class Table extends DataGrid {
 
     @Override
     List<Tr> footerRows() {
-        String selector = provider.eval(id(), "'#' + CSS.escape(it.id) + ' > tfoot > tr'")
-        provider.findAll(Tr, By.expression(selector))
+        provider.findAll(Tr, By.expression("${sc.tyro.web.internal.CssSelectors.byId(id())} > tfoot > tr"))
     }
 
     @Override

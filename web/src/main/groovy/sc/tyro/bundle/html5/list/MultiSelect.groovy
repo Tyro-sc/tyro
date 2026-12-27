@@ -55,7 +55,7 @@ class MultiSelect extends ListBox implements Validity {
     }
 
     List<Option> selectedItems() {
-        items().findAll { it.selected() }
+        provider.findAll(Option, By.expression("${sc.tyro.web.internal.CssSelectors.byId(id())} option:checked"))
     }
 
     @Override

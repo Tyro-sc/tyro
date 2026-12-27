@@ -28,8 +28,8 @@ import sc.tyro.web.CssIdentifier
 class Dl extends DescriptionList {
     @Override
     List<Dt> terms() {
-        String selector = provider.eval(id(), "(() => { const s = '#' + CSS.escape(it.id); return s + ' > dt, ' + s + ' > div > dt'; })()")
-        provider.findAll(Dt, By.expression(selector))
+        String selector = sc.tyro.web.internal.CssSelectors.byId(id())
+        provider.findAll(Dt, By.expression("${selector} > dt, ${selector} > div > dt"))
     }
 
     @Override
