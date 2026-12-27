@@ -344,8 +344,36 @@ class SeleniumProvider implements Provider, sc.tyro.core.provider.ScopedFindProv
         check(component.id(), "Boolean(it.offsetWidth || it.offsetHeight || it.getClientRects().length)")
     }
 
+    private static final ClassValue<Boolean> USES_DEFAULT_STATE_CHECKS = new ClassValue<Boolean>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                return type.getMethod('enabled', Component).declaringClass == SeleniumProvider &&
+                        type.getMethod('visible', Component).declaringClass == SeleniumProvider
+            } catch (NoSuchMethodException ignored) {
+                return false
+            }
+        }
+    }
+
     @Override
     String interactiveState(Component component) {
+        if (!USES_DEFAULT_STATE_CHECKS.get(this.getClass())) {
+            try {
+                if (!component.available()) {
+                    return 'unavailable'
+                }
+                if (!enabled(component)) {
+                    return 'disabled'
+                }
+                if (!visible(component)) {
+                    return 'hidden'
+                }
+                return 'ok'
+            } catch (ComponentException ignored) {
+                return 'unavailable'
+            }
+        }
         String id
         try {
             id = component.id()

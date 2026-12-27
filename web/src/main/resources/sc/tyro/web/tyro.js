@@ -13,12 +13,27 @@
   window.__tyro = {
     ensureId: ensureId,
     metaInfos: function (selector, parentId) {
-      let root = parentId ? document.getElementById(parentId) : document;
-      if (!root) {
-        return [];
+      let elements;
+      if (parentId) {
+        let root = document.getElementById(parentId);
+        if (!root) {
+          return [];
+        }
+        if (/:scope(?![\w-])/i.test(selector)) {
+          elements = Array.prototype.filter.call(
+            document.querySelectorAll(selector),
+            function (el) {
+              return root !== el && Node.prototype.contains.call(root, el);
+            }
+          );
+        } else {
+          elements = Element.prototype.querySelectorAll.call(root, selector);
+        }
+      } else {
+        elements = document.querySelectorAll(selector);
       }
       let metaInfos = [];
-      root.querySelectorAll(selector).forEach(function (el) {
+      elements.forEach(function (el) {
         metaInfos.push({
           id: ensureId(el),
           node: el.nodeName.toLowerCase()

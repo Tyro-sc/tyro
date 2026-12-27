@@ -35,6 +35,7 @@ import sc.tyro.core.provider.ScopedFindProvider
 import sc.tyro.core.support.*
 import sc.tyro.core.support.property.*
 
+import java.lang.reflect.Method
 import java.time.Duration
 import java.util.regex.Pattern
 
@@ -400,6 +401,39 @@ class Tyro {
         }
     }
 
+    private static final Method MOCKITO_MOCKING_DETAILS = resolveMockitoMockingDetails()
+    private static final Method MOCKITO_IS_MOCK = MOCKITO_MOCKING_DETAILS?.returnType?.getMethod('isMock')
+    private static final Method MOCKITO_IS_SPY = MOCKITO_MOCKING_DETAILS?.returnType?.getMethod('isSpy')
+
+    private static Method resolveMockitoMockingDetails() {
+        Method result = null
+        try {
+            Class<?> mockito = Tyro.classLoader.loadClass('org.mockito.Mockito')
+            result = mockito.getMethod('mockingDetails', Object)
+        } catch (ClassNotFoundException | NoSuchMethodException | LinkageError ignored) {
+            result = null
+        }
+        return result
+    }
+
+    private static boolean isMockitoProxy(Object instance) {
+        if (instance == null) {
+            return false
+        }
+        if (instance.getClass().name.contains('$MockitoMock$')) {
+            return true
+        }
+        if (MOCKITO_MOCKING_DETAILS != null && MOCKITO_IS_MOCK != null && MOCKITO_IS_SPY != null) {
+            try {
+                Object details = MOCKITO_MOCKING_DETAILS.invoke(null, instance)
+                return Boolean.TRUE == MOCKITO_IS_MOCK.invoke(details) || Boolean.TRUE == MOCKITO_IS_SPY.invoke(details)
+            } catch (ReflectiveOperationException ignored) {
+                return false
+            }
+        }
+        return false
+    }
+
     private static final ClassValue<Boolean> USES_DEFAULT_STATE_CHECKS = new ClassValue<Boolean>() {
         @Override
         protected Boolean computeValue(Class<?> type) {
@@ -528,7 +562,11 @@ class Tyro {
     }
 
     private static checkComponentStateFor(cmp, String action) {
-        if (cmp instanceof Component && cmp.provider instanceof ComponentStateProvider && USES_DEFAULT_STATE_CHECKS.get(cmp.class)) {
+        if (cmp instanceof Component &&
+                cmp.provider instanceof ComponentStateProvider &&
+                USES_DEFAULT_STATE_CHECKS.get(cmp.getClass()) &&
+                !isMockitoProxy(cmp) &&
+                !isMockitoProxy(cmp.provider)) {
             String lastState = 'unavailable'
             try {
                 waitUntil({

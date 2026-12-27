@@ -528,5 +528,31 @@ class WebInternalUnitTest {
         Component missing = mock(Component)
         when(missing.id()).thenThrow(new ComponentException('not found'))
         assertThat(sp.interactiveState(missing), is('unavailable'))
+
+        // Inline Mockito spy with stubbed enabled() = false must not be bypassed by interactiveState()
+        reset(js)
+        when(js.executeScript(anyString())).thenReturn('ok')
+        Button spiedBtn = spy(btn)
+        doReturn(false).when(spiedBtn).enabled()
+        ComponentException spyDisabledEx = assertThrows(ComponentException, { Tyro.clickOn(spiedBtn) })
+        assertThat(spyDisabledEx.message, is('Unable to click on disabled component'))
+
+        // SeleniumProvider subclass overriding enabled(Component) must be respected
+        SeleniumProvider ariaProvider = new SeleniumProvider(driver) {
+            @Override
+            boolean enabled(Component component) {
+                return false
+            }
+        }
+        Tyro.configure {
+            it.provider = ariaProvider
+            it.identifiers = new WebIdentifiers()
+            waitUntil = java.time.Duration.ofMillis(50)
+        }
+        Button ariaBtn = (Button) new Component(ariaProvider, new CachedMetaData(metaInfo: info, verifiedType: Button, idProvider: { [info] } as IdProvider)).asType(Button)
+        reset(js)
+        when(js.executeScript(anyString())).thenReturn('ok')
+        ComponentException ariaDisabledEx = assertThrows(ComponentException, { Tyro.clickOn(ariaBtn) })
+        assertThat(ariaDisabledEx.message, is('Unable to click on disabled component'))
     }
 }
