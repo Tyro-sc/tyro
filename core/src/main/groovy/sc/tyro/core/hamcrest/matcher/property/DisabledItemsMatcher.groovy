@@ -23,19 +23,27 @@ import sc.tyro.core.support.property.ItemSupport
 import static java.lang.String.valueOf
 
 class DisabledItemsMatcher extends CollectionPropertyMatcher<ItemSupport, Item> {
+    private final boolean valueBased
+
     DisabledItemsMatcher(String... values) {
         super(ItemSupport, values ? values.collect { new DummyItem(it) } : [])
+        this.valueBased = true
     }
 
     DisabledItemsMatcher(Item... items) {
         super(ItemSupport, items ? Arrays.asList(items) : [])
+        this.valueBased = false
     }
 
     @Override
     protected List<Item> actualElements(ItemSupport component) {
-        component instanceof ItemQuerySupport
-                ? ((ItemQuerySupport) component).disabledItemValues().collect { new DummyItem(it) } as List<Item>
-                : component.items().findAll { item -> !item.enabled() }
+        if (component instanceof ItemQuerySupport) {
+            ItemQuerySupport query = (ItemQuerySupport) component
+            return valueBased
+                    ? query.disabledItemValues().collect { new DummyItem(it) } as List<Item>
+                    : (List<Item>) query.disabledItems()
+        }
+        component.items().findAll { item -> !item.enabled() }
     }
 
     @Override

@@ -27,19 +27,27 @@ import static java.lang.String.valueOf
  * @since 1.0.0
  */
 class UnSelectedItemsMatcher extends CollectionPropertyMatcher<ItemSupport, Item> {
+    private final boolean valueBased
+
     UnSelectedItemsMatcher(String... values) {
         super(ItemSupport, values ? values.collect { new DummyItem(it) } : [])
+        this.valueBased = true
     }
 
     UnSelectedItemsMatcher(Item... items) {
         super(ItemSupport, items ? Arrays.asList(items) : [])
+        this.valueBased = false
     }
 
     @Override
     protected List<Item> actualElements(ItemSupport component) {
-        component instanceof ItemQuerySupport
-                ? ((ItemQuerySupport) component).unselectedItemValues().collect { new DummyItem(it) } as List<Item>
-                : component.items().findAll { item -> !item.selected() }
+        if (component instanceof ItemQuerySupport) {
+            ItemQuerySupport query = (ItemQuerySupport) component
+            return valueBased
+                    ? query.unselectedItemValues().collect { new DummyItem(it) } as List<Item>
+                    : (List<Item>) query.unselectedItems()
+        }
+        component.items().findAll { item -> !item.selected() }
     }
 
     @Override

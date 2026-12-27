@@ -260,17 +260,20 @@ class Html5ComponentsUnitTest {
         assert select.unselectedItems() == [optB]
         assert select.disabledItems() == [optB]
 
-        // Bulk values
-        when(provider.getJson(contains('optValue(opt, inDatalist)'))).thenReturn(['Canada'])
-        assert select.selectedItemValues() == ['Canada']
-        assert select.unselectedItemValues() == ['Canada']
-        assert select.disabledItemValues() == ['Canada']
+        // Bulk values (including 'null' and 'undefined' normalization to null)
+        when(provider.getJson(contains('optValue(opt, inDatalist)'))).thenReturn(['Canada', 'null', 'undefined'])
+        assert select.selectedItemValues() == ['Canada', null, null]
+        assert select.unselectedItemValues() == ['Canada', null, null]
+        assert select.disabledItemValues() == ['Canada', null, null]
 
-        // Prefixed option IDs avoid collisions with null/undefined/__TYRO_MISSING__
+        // Prefixed option IDs avoid collisions with null/undefined/__TYRO_MISSING__, and item(null) queries DOM
         when(provider.eval(eq('sel-1'), contains('"Canada"'))).thenReturn('id:opt-ca')
         when(provider.find(Option, By.expression('[id="opt-ca"]'))).thenReturn(optA)
         assertThat(select.item('Canada'), is(optA))
-        assertThat(select.item(null), is(nullValue()))
+
+        when(provider.eval(eq('sel-1'), contains('const target = null'))).thenReturn('id:opt-null')
+        when(provider.find(Option, By.expression('[id="opt-null"]'))).thenReturn(optB)
+        assertThat(select.item(null), is(optB))
 
         when(provider.eval(eq('sel-1'), contains('"Sentinel"'))).thenReturn('id:__TYRO_MISSING__')
         when(provider.find(Option, By.expression('[id="__TYRO_MISSING__"]'))).thenReturn(optB)
@@ -285,19 +288,27 @@ class Html5ComponentsUnitTest {
         when(provider.findAll(Option, By.expression('select:disabled [id="grp-1"] option, [id="grp-1"]:disabled option, [id="grp-1"] option:disabled, [id="grp-1"] option[disabled]'))).thenReturn([optB])
         assert group.disabledItems() == [optB]
 
-        // MultiSelect.visibleItems(): hidden select returns empty; empty size-3 select returns empty without throwing
+        // MultiSelect.visibleItems() single-round-trip query (handles hidden select, display:none options, empty select, and default size)
         MultiSelect ms = new MultiSelect()
         ms.provider = provider
         ms.meta = metaFor('ms-vis')
-        when(provider.visible(ms)).thenReturn(false)
+        when(provider.getJson(contains('effectiveSize'))).thenReturn([])
         assertThat(ms.visibleItems(), is(empty()))
 
-        when(provider.visible(ms)).thenReturn(true)
-        when(provider.eval('ms-vis', 'it.size')).thenReturn('3')
-        when(provider.findAll(Option, By.expression('[id="ms-vis"] option'))).thenReturn([])
-        assertThat(ms.visibleItems(), is(empty()))
-
-        when(provider.findAll(Option, By.expression('[id="ms-vis"] option'))).thenReturn([optA, optB])
+        when(provider.getJson(contains('effectiveSize'))).thenReturn(['opt-a', 'opt-b'])
         assert ms.visibleItems() == [optA, optB]
+
+        // Pre-populated CachedMetaData on SeleniumProvider avoids extra metadata lookups on id()
+        org.openqa.selenium.WebDriver driver = mock(org.openqa.selenium.WebDriver, withSettings().extraInterfaces(org.openqa.selenium.JavascriptExecutor))
+        org.openqa.selenium.JavascriptExecutor js = (org.openqa.selenium.JavascriptExecutor) driver
+        sc.tyro.web.SeleniumProvider sp = new sc.tyro.web.SeleniumProvider(driver)
+        sc.tyro.bundle.html5.list.Select spSelect = new sc.tyro.bundle.html5.list.Select()
+        spSelect.provider = sp
+        spSelect.meta = metaFor('sp-sel')
+
+        when(js.executeScript(anyString())).thenReturn('["opt-1","opt-2"]')
+        List<Option> preloaded = spSelect.selectedItems()
+        assert preloaded*.id() == ['opt-1', 'opt-2']
+        verify(js, times(1)).executeScript(anyString())
     }
 }

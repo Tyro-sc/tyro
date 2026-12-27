@@ -41,15 +41,7 @@ class MultiSelect extends ListBox implements Validity, ItemQuerySupport {
     }
 
     List<Option> visibleItems() {
-        if (!visible()) {
-            return Collections.emptyList()
-        }
-        int size = provider.eval(id(), "it.size") as Integer
-        List<Option> all = items()
-        if (all.isEmpty()) {
-            return Collections.emptyList()
-        }
-        size > 0 ? all.take(size) : all
+        OptionQueries.visibleItems(this)
     }
 
     @Override

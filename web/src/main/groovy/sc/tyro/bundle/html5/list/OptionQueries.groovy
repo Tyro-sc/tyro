@@ -18,7 +18,11 @@ package sc.tyro.bundle.html5.list
 import groovy.json.JsonOutput
 import groovy.transform.PackageScope
 import sc.tyro.core.By
+import sc.tyro.core.MetaInfo
 import sc.tyro.core.component.Component
+import sc.tyro.web.IdProvider
+import sc.tyro.web.SeleniumProvider
+import sc.tyro.web.internal.CachedMetaData
 import sc.tyro.web.internal.CssSelectors
 
 /**
@@ -42,18 +46,23 @@ final class OptionQueries {
     }
 
     static Option item(Component owner, String value) {
-        if (value == null) {
-            return null
-        }
         String encoded = owner.provider.eval(
                 owner.id(),
-                "(() => { if (!it) return ''; const target = ${JsonOutput.toJson(value)}; const inDatalist = Boolean(it.closest('datalist')); ${OPTION_VALUE_FN} const opts = Element.prototype.querySelectorAll.call(it, 'option'); for (const opt of opts) { if (optValue(opt, inDatalist) === target) return '${ID_PREFIX}' + window.__tyro.ensureId(opt); } return ''; })()"
+                "(() => { if (!it) return ''; const target = ${JsonOutput.toJson(value)}; const inDatalist = Boolean(it.closest('datalist')); ${OPTION_VALUE_FN} const opts = Element.prototype.querySelectorAll.call(it, 'option'); for (const opt of opts) { const raw = optValue(opt, inDatalist); const norm = (raw === 'null' || raw === 'undefined') ? null : raw; if (norm === target) return '${ID_PREFIX}' + window.__tyro.ensureId(opt); } return ''; })()"
         )
         if (!encoded || !encoded.startsWith(ID_PREFIX)) {
             return null
         }
         String optionId = encoded.substring(ID_PREFIX.length())
-        optionId ? owner.provider.find(Option, By.expression(CssSelectors.byId(optionId))) : null
+        optionId ? buildOption(owner, optionId) : null
+    }
+
+    static List<Option> visibleItems(Component owner) {
+        String ownerIdJson = JsonOutput.toJson(owner.id())
+        List<String> ids = owner.provider.getJson(
+                "(() => { const el = document.getElementById(${ownerIdJson}); if (!el || !(el.offsetWidth || el.offsetHeight || el.getClientRects().length)) return []; const effectiveSize = el.size > 0 ? el.size : 4; const out = []; const opts = Element.prototype.querySelectorAll.call(el, 'option'); for (const opt of opts) { const style = window.getComputedStyle(opt); if (!opt.hidden && style.display !== 'none' && style.visibility !== 'hidden') { out.push(window.__tyro.ensureId(opt)); if (out.length >= effectiveSize) break; } } return out; })()"
+        )
+        buildOptions(owner, ids)
     }
 
     static List<Option> selectedItems(Component owner) {
@@ -85,7 +94,7 @@ final class OptionQueries {
         List<String> values = owner.provider.getJson(
                 "(() => { const el = document.getElementById(${ownerIdJson}); if (!el) return []; const inDatalist = Boolean(el.closest('datalist')); const selDisabled = Boolean(el.closest('select')?.matches(':disabled')); ${OPTION_VALUE_FN} const out = []; const opts = Element.prototype.querySelectorAll.call(el, 'option'); for (const opt of opts) { if (selDisabled || opt.matches(':disabled') || opt.hasAttribute('disabled')) { out.push(optValue(opt, inDatalist)); } } return out; })()"
         )
-        values ?: Collections.emptyList()
+        normalizeValues(values)
     }
 
     private static List<Option> findOptionsBySelectedState(Component owner, boolean wantSelected) {
@@ -93,10 +102,7 @@ final class OptionQueries {
         List<String> ids = owner.provider.getJson(
                 "(() => { const el = document.getElementById(${ownerIdJson}); if (!el) return []; const dl = el.closest('datalist'); const listInputs = dl ? Array.from(document.querySelectorAll('input[list]')).filter(inp => inp.list === dl) : []; ${OPTION_SELECTED_FN} const out = []; const opts = Element.prototype.querySelectorAll.call(el, 'option'); for (const opt of opts) { if (isSelected(opt, dl, listInputs) === ${wantSelected}) { out.push(window.__tyro.ensureId(opt)); } } return out; })()"
         )
-        if (!ids) {
-            return Collections.emptyList()
-        }
-        ids.collect { String id -> owner.provider.find(Option, By.expression(CssSelectors.byId(id))) }
+        buildOptions(owner, ids)
     }
 
     private static List<String> findOptionValuesBySelectedState(Component owner, boolean wantSelected) {
@@ -104,6 +110,30 @@ final class OptionQueries {
         List<String> values = owner.provider.getJson(
                 "(() => { const el = document.getElementById(${ownerIdJson}); if (!el) return []; const dl = el.closest('datalist'); const inDatalist = Boolean(dl); const listInputs = dl ? Array.from(document.querySelectorAll('input[list]')).filter(inp => inp.list === dl) : []; ${OPTION_VALUE_FN} ${OPTION_SELECTED_FN} const out = []; const opts = Element.prototype.querySelectorAll.call(el, 'option'); for (const opt of opts) { if (isSelected(opt, dl, listInputs) === ${wantSelected}) { out.push(optValue(opt, inDatalist)); } } return out; })()"
         )
-        values ?: Collections.emptyList()
+        normalizeValues(values)
+    }
+
+    private static List<String> normalizeValues(List<String> values) {
+        if (!values) {
+            return Collections.emptyList()
+        }
+        values.collect { String v -> (v == 'null' || v == 'undefined') ? null : v }
+    }
+
+    private static List<Option> buildOptions(Component owner, List<String> ids) {
+        if (!ids) {
+            return Collections.emptyList()
+        }
+        ids.collect { String id -> buildOption(owner, id) }
+    }
+
+    private static Option buildOption(Component owner, String optionId) {
+        if (owner.provider instanceof SeleniumProvider) {
+            MetaInfo info = new MetaInfo(id: optionId, node: 'option')
+            IdProvider preloaded = { [info] } as IdProvider
+            CachedMetaData cached = new CachedMetaData(metaInfo: info, verifiedType: Option, idProvider: preloaded)
+            return (Option) new Component(owner.provider, cached).asType(Option)
+        }
+        owner.provider.find(Option, By.expression(CssSelectors.byId(optionId)))
     }
 }

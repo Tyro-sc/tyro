@@ -66,6 +66,14 @@ class ItemQuerySupportMatcherTest {
         verify(unselected, never()).value()
         verify(disabled, never()).enabled()
         verify(disabled, never()).value()
+
+        // Item... overloads must use real Item lists (not DummyItem) to preserve identity/subtype equals()
+        assertThat(cmp, has(selectedItems(selected)))
+        assertThat(cmp, has(unSelectedItems(unselected)))
+        assertThat(cmp, has(disabledItems(disabled)))
+        verify(cmp, times(1)).selectedItems()
+        verify(cmp, times(1)).unselectedItems()
+        verify(cmp, times(1)).disabledItems()
     }
 
     @Test
