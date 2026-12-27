@@ -45,9 +45,10 @@ import static sc.tyro.web.KeyConverter.convert
  * @author Mathieu Carbou
  * @since 1.0.0
  */
-class SeleniumProvider implements Provider {
+class SeleniumProvider implements Provider, sc.tyro.core.provider.ScopedFindProvider, sc.tyro.core.provider.ComponentStateProvider {
     private static final Logger LOGGER = LoggerFactory.getLogger(SeleniumProvider)
     private static final String TYRO_JS = SeleniumProvider.getResource('tyro.js').text
+    private static final ThreadLocal<JsonSlurper> JSON_SLURPER = ThreadLocal.withInitial { new JsonSlurper() }
     private final List<String> registeredScripts = new ArrayList<>()
 
     private final WebDriver webDriver
@@ -65,6 +66,24 @@ class SeleniumProvider implements Provider {
 
     @Override
     <T extends Component> List<T> findAll(Class<T> clazz) {
+        findAllScoped(clazz, null)
+    }
+
+    @Override
+    <T extends Component> List<T> findAll(Class<T> clazz, Component parent) {
+        if (parent == null) {
+            return findAllScoped(clazz, null)
+        }
+        String parentId
+        try {
+            parentId = parent.id()
+        } catch (ComponentException ignored) {
+            return new ArrayList<>()
+        }
+        findAllScoped(clazz, parentId)
+    }
+
+    private <T extends Component> List<T> findAllScoped(Class<T> clazz, String parentId) {
         Map<Class, String> selectors = findSelectorsFor(clazz)
         if (selectors.empty) {
             return new ArrayList<>()
@@ -72,24 +91,37 @@ class SeleniumProvider implements Provider {
         if (selectors.size() == 1) {
             Map.Entry<Class, String> entry = selectors.entrySet().iterator().next()
             boolean cssVerified = entry.key.getDeclaredAnnotation(CssIdentifier) != null
-            Components components = new Components(this, entry.key, new CachedMetaData(idProvider: new DomIdProvider(expression(entry.value), false)), cssVerified)
-            return new ArrayList<>(components.list() as List<T>)
+            if (parentId == null) {
+                Components components = new Components(this, entry.key, new CachedMetaData(idProvider: new DomIdProvider(expression(entry.value), false)), cssVerified)
+                return new ArrayList<>(components.list() as List<T>)
+            }
+            List<Map> infos = getJson("window.__tyro.metaInfos(${JsonOutput.toJson(entry.value)}, ${JsonOutput.toJson(parentId)})") ?: Collections.emptyList()
+            return buildComponentsFromInfos(infos, entry.key, cssVerified)
         }
         List<Map.Entry<Class, String>> entries = new ArrayList<>(selectors.entrySet())
         List<String> selectorList = entries.collect { it.value }
-        Map<String, List<Map>> batched = getJson("window.__tyro.metaInfosBatch(${JsonOutput.toJson(selectorList)})")
+        String batchExpr = parentId == null
+                ? "window.__tyro.metaInfosBatch(${JsonOutput.toJson(selectorList)})"
+                : "window.__tyro.metaInfosBatch(${JsonOutput.toJson(selectorList)}, ${JsonOutput.toJson(parentId)})"
+        Map<String, List<Map>> batched = getJson(batchExpr)
         List<T> result = new ArrayList<>()
         entries.eachWithIndex { Map.Entry<Class, String> entry, int idx ->
             boolean cssVerified = entry.key.getDeclaredAnnotation(CssIdentifier) != null
             List<Map> infos = batched?.get(String.valueOf(idx)) ?: Collections.emptyList()
-            infos.each { Map raw ->
-                MetaInfo info = new MetaInfo(id: raw.id, node: raw.node)
-                IdProvider preloaded = { [info] } as IdProvider
-                CachedMetaData cached = cssVerified
-                        ? new CachedMetaData(metaInfo: info, verifiedType: entry.key, idProvider: preloaded)
-                        : new CachedMetaData(idProvider: preloaded)
-                result.add((T) new Component(this, cached).asType(entry.key))
-            }
+            result.addAll(buildComponentsFromInfos(infos, entry.key, cssVerified))
+        }
+        return result
+    }
+
+    private <T extends Component> List<T> buildComponentsFromInfos(List<Map> infos, Class targetType, boolean cssVerified) {
+        List<T> result = new ArrayList<>(infos.size())
+        infos.each { Map raw ->
+            MetaInfo info = new MetaInfo(id: raw.id, node: raw.node)
+            IdProvider preloaded = { [info] } as IdProvider
+            CachedMetaData cached = cssVerified
+                    ? new CachedMetaData(metaInfo: info, verifiedType: targetType, idProvider: preloaded)
+                    : new CachedMetaData(idProvider: preloaded)
+            result.add((T) new Component(this, cached).asType(targetType))
         }
         return result
     }
@@ -313,6 +345,17 @@ class SeleniumProvider implements Provider {
     }
 
     @Override
+    String interactiveState(Component component) {
+        String id
+        try {
+            id = component.id()
+        } catch (ComponentException ignored) {
+            return 'unavailable'
+        }
+        eval(id, "(() => { if (!it) return 'unavailable'; if (Element.prototype.matches.call(it, ':disabled') || Element.prototype.hasAttribute.call(it, 'disabled')) return 'disabled'; if (!Boolean(it.offsetWidth || it.offsetHeight || it.getClientRects().length)) return 'hidden'; return 'ok'; })()")
+    }
+
+    @Override
     boolean contains(Component parent, Component child) {
         check(parent.id(), "(() => { const child = document.getElementById(${JsonOutput.toJson(child.id())}); return Boolean(it && child && it !== child && Node.prototype.contains.call(it, child)); })()")
     }
@@ -329,7 +372,7 @@ class SeleniumProvider implements Provider {
 
     @Override
     <T> T getJson(String expression) {
-        eval(null, "JSON.stringify(${removeTrailingChars(expression)})")?.with { new JsonSlurper().parseText(it) as T }
+        eval(null, "JSON.stringify(${removeTrailingChars(expression)})")?.with { JSON_SLURPER.get().parseText(it) as T }
     }
 
     @Override

@@ -12,9 +12,13 @@
   }
   window.__tyro = {
     ensureId: ensureId,
-    metaInfos: function (selector) {
+    metaInfos: function (selector, parentId) {
+      let root = parentId ? document.getElementById(parentId) : document;
+      if (!root) {
+        return [];
+      }
       let metaInfos = [];
-      document.querySelectorAll(selector).forEach(function (el) {
+      root.querySelectorAll(selector).forEach(function (el) {
         metaInfos.push({
           id: ensureId(el),
           node: el.nodeName.toLowerCase()
@@ -22,10 +26,10 @@
       });
       return metaInfos;
     },
-    metaInfosBatch: function (selectors) {
+    metaInfosBatch: function (selectors, parentId) {
       let result = {};
       for (let i = 0; i < selectors.length; i++) {
-        result[String(i)] = this.metaInfos(selectors[i]);
+        result[String(i)] = this.metaInfos(selectors[i], parentId);
       }
       return result;
     }
