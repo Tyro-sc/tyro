@@ -18,7 +18,9 @@ package sc.tyro.bundle.html5.list
 import sc.tyro.bundle.html5.input.Validity
 import sc.tyro.core.By
 import sc.tyro.core.component.ListBox
+import sc.tyro.core.support.property.ItemQuerySupport
 import sc.tyro.web.CssIdentifier
+import sc.tyro.web.internal.CssSelectors
 
 import static sc.tyro.bundle.html5.input.Label.findFor
 
@@ -27,26 +29,52 @@ import static sc.tyro.bundle.html5.input.Label.findFor
  * @since 1.0.0
  */
 @CssIdentifier("select[multiple]")
-class MultiSelect extends ListBox implements Validity {
+class MultiSelect extends ListBox implements Validity, ItemQuerySupport {
     @Override
     List<Option> items() {
-        provider.findAll(Option, By.expression('[id="' + id() + '"] option'))
+        OptionQueries.items(this)
     }
 
     @Override
     Option item(String value) {
-        items().find { it.value() == value }
+        OptionQueries.item(this, value)
     }
 
+    private static final Class[] NO_ARGS = new Class[0]
+
+    private static final ClassValue<Boolean> USES_DEFAULT_VISIBLE_ITEMS = new ClassValue<Boolean>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                return type.getMethod('visibleItems').declaringClass == MultiSelect
+            } catch (NoSuchMethodException ignored) {
+                return false
+            }
+        }
+    }
+
+    private boolean usesDefaultVisibleItems() {
+        if (!USES_DEFAULT_VISIBLE_ITEMS.get(this.getClass())) {
+            return false
+        }
+        MetaMethod mm = this.getMetaClass().pickMethod('visibleItems', NO_ARGS)
+        mm instanceof org.codehaus.groovy.reflection.CachedMethod && mm.declaringClass.theClass == MultiSelect
+    }
 
     List<Option> visibleItems() {
-        int size = provider.eval(id(), "it.size") as Integer
-        items()[0..size - 1]
+        OptionQueries.visibleItems(this)
+    }
+
+    List<Object> visibleItemValues() {
+        if (!usesDefaultVisibleItems()) {
+            return this.visibleItems().collect { it.value() }
+        }
+        OptionQueries.visibleItemValues(this)
     }
 
     @Override
     List<OptionGroup> groups() {
-        provider.findAll(OptionGroup, By.expression('[id="' + id() + '"] optgroup'))
+        provider.findAll(OptionGroup, By.expression("${CssSelectors.byId(id())} optgroup"))
     }
 
     @Override
@@ -54,8 +82,34 @@ class MultiSelect extends ListBox implements Validity {
         groups().find { it.value() == value }
     }
 
+    @Override
     List<Option> selectedItems() {
-        provider.findAll(Option, By.expression("${sc.tyro.web.internal.CssSelectors.byId(id())} option:checked"))
+        OptionQueries.selectedItems(this)
+    }
+
+    @Override
+    List<Option> unselectedItems() {
+        OptionQueries.unselectedItems(this)
+    }
+
+    @Override
+    List<Option> disabledItems() {
+        OptionQueries.disabledItems(this)
+    }
+
+    @Override
+    List<String> selectedItemValues() {
+        OptionQueries.selectedItemValues(this)
+    }
+
+    @Override
+    List<String> unselectedItemValues() {
+        OptionQueries.unselectedItemValues(this)
+    }
+
+    @Override
+    List<String> disabledItemValues() {
+        OptionQueries.disabledItemValues(this)
     }
 
     @Override

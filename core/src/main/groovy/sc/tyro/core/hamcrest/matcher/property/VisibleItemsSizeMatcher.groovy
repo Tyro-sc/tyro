@@ -16,7 +16,6 @@
 package sc.tyro.core.hamcrest.matcher.property
 
 import org.hamcrest.Description
-import sc.tyro.core.component.Item
 import sc.tyro.core.hamcrest.PropertyMatcher
 import sc.tyro.core.support.property.ItemSupport
 
@@ -25,18 +24,24 @@ import sc.tyro.core.support.property.ItemSupport
  * @since 1.0.0
  */
 class VisibleItemsSizeMatcher extends PropertyMatcher<ItemSupport> {
-    private Integer number
-    private List<Item> visibleItems
+    private final Integer number
 
     VisibleItemsSizeMatcher(Integer number) {
         this.number = number
     }
 
+    private static int visibleCount(ItemSupport component) {
+        if (component.metaClass.respondsTo(component, 'visibleItemValues')) {
+            return ((List<?>) component.visibleItemValues()).size()
+        }
+        (component.metaClass.respondsTo(component, 'visibleItems')
+                ? component.visibleItems()
+                : component.items().findAll { item -> item.visible() }).size()
+    }
+
     @Override
     protected boolean matchesSafely(ItemSupport component) {
-        // If visibleItems method is available use it!
-        visibleItems = component.metaClass.respondsTo(component, "visibleItems") ? component.visibleItems() : component.items().findAll{item -> item.visible() }
-        visibleItems.size() == number
+        visibleCount(component) == number
     }
 
     @Override
@@ -46,6 +51,6 @@ class VisibleItemsSizeMatcher extends PropertyMatcher<ItemSupport> {
 
     @Override
     protected void describeMismatchSafely(ItemSupport component, Description mismatchDescription) {
-        mismatchDescription.appendText('has ' + visibleItems.size()).appendText(' visible item(s)')
+        mismatchDescription.appendText('has ' + visibleCount(component)).appendText(' visible item(s)')
     }
 }

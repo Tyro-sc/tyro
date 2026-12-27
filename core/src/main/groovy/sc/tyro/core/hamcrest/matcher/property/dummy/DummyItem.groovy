@@ -22,9 +22,9 @@ import sc.tyro.core.component.Item
  * @since 1.0.0
  */
 class DummyItem extends Item {
-    String value
+    Object value
 
-    DummyItem(String value) {
+    DummyItem(Object value) {
         this.value = value
     }
 

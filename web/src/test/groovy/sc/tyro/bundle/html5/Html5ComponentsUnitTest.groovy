@@ -158,7 +158,8 @@ class Html5ComponentsUnitTest {
         assertThat(ms.group('Missing'), is(nullValue()))
 
         Option opt1 = mock(Option)
-        when(provider.findAll(Option, By.expression('[id="ms-1"] option:checked'))).thenReturn([opt1])
+        when(provider.getJson(contains('"ms-1"'))).thenReturn(['opt-1'])
+        when(provider.find(Option, By.expression('[id="opt-1"]'))).thenReturn(opt1)
 
         assert ms.selectedItems() == [opt1]
         verify(opt1, never()).selected()
@@ -237,5 +238,91 @@ class Html5ComponentsUnitTest {
         when(provider.eval(eq('th-1'), anyString())).thenReturn('')
         assertThat(th.cells(), is(empty()))
         verify(provider, never()).findAll(any(), any())
+    }
+
+    @Test
+    @DisplayName("Should query selected/unselected/disabled options, bulk values, and item(value) in single round-trips")
+    void selectAndOptionGroupItemQueries() {
+        Provider provider = mock(Provider)
+        sc.tyro.bundle.html5.list.Select select = new sc.tyro.bundle.html5.list.Select()
+        select.provider = provider
+        select.meta = metaFor('sel-1')
+
+        Option optA = mock(Option)
+        Option optB = mock(Option)
+        when(provider.getJson(contains('=== true'))).thenReturn(['opt-a'])
+        when(provider.getJson(contains('=== false'))).thenReturn(['opt-b'])
+        when(provider.find(Option, By.expression('[id="opt-a"]'))).thenReturn(optA)
+        when(provider.find(Option, By.expression('[id="opt-b"]'))).thenReturn(optB)
+        when(provider.findAll(Option, By.expression('[id="sel-1"]:disabled option, [id="sel-1"] option:disabled, [id="sel-1"] option[disabled]'))).thenReturn([optB])
+
+        assert select.selectedItems() == [optA]
+        assert select.unselectedItems() == [optB]
+        assert select.disabledItems() == [optB]
+
+        // Bulk values (including 'null' and 'undefined' normalization to null)
+        when(provider.getJson(contains('optValue(opt, inDatalist)'))).thenReturn(['Canada', 'null', 'undefined'])
+        assert select.selectedItemValues() == ['Canada', null, null]
+        assert select.unselectedItemValues() == ['Canada', null, null]
+        assert select.disabledItemValues() == ['Canada', null, null]
+
+        // Prefixed option IDs avoid collisions with null/undefined/__TYRO_MISSING__, and item(null) queries DOM
+        when(provider.eval(eq('sel-1'), contains('"Canada"'))).thenReturn('id:opt-ca')
+        when(provider.find(Option, By.expression('[id="opt-ca"]'))).thenReturn(optA)
+        assertThat(select.item('Canada'), is(optA))
+
+        when(provider.eval(eq('sel-1'), contains('const target = null'))).thenReturn('id:opt-null')
+        when(provider.find(Option, By.expression('[id="opt-null"]'))).thenReturn(optB)
+        assertThat(select.item(null), is(optB))
+
+        when(provider.eval(eq('sel-1'), contains('"Sentinel"'))).thenReturn('id:__TYRO_MISSING__')
+        when(provider.find(Option, By.expression('[id="__TYRO_MISSING__"]'))).thenReturn(optB)
+        assertThat(select.item('Sentinel'), is(optB))
+
+        when(provider.eval(eq('sel-1'), contains('"Missing"'))).thenReturn('')
+        assertThat(select.item('Missing'), is(nullValue()))
+
+        OptionGroup group = new OptionGroup()
+        group.provider = provider
+        group.meta = metaFor('grp-1')
+        when(provider.findAll(Option, By.expression('select:disabled [id="grp-1"] option, [id="grp-1"]:disabled option, [id="grp-1"] option:disabled, [id="grp-1"] option[disabled]'))).thenReturn([optB])
+        assert group.disabledItems() == [optB]
+
+        // MultiSelect.visibleItems() and visibleItemValues() use distinct ID vs value queries
+        MultiSelect ms = new MultiSelect()
+        ms.provider = provider
+        ms.meta = metaFor('ms-vis')
+        when(provider.getJson(contains('collectVisibleOptions(el).map(opt => window.__tyro.ensureId(opt))'))).thenReturn([])
+        assertThat(ms.visibleItems(), is(empty()))
+
+        when(provider.getJson(contains('collectVisibleOptions(el).map(opt => window.__tyro.ensureId(opt))'))).thenReturn(['opt-a', 'opt-b'])
+        when(provider.getJson(contains('collectVisibleOptions(el).map(opt => optValue(opt, inDatalist))'))).thenReturn(['Montreal', 'Quebec'])
+        assert ms.visibleItems() == [optA, optB]
+        assert ms.visibleItemValues() == ['Montreal', 'Quebec']
+
+        // MultiSelect subclass overriding visibleItems() must not be bypassed by visibleItemValues()
+        when(optA.value()).thenReturn('CustomA')
+        MultiSelect customMs = new MultiSelect() {
+            @Override
+            List<Option> visibleItems() {
+                [optA]
+            }
+        }
+        customMs.provider = provider
+        customMs.meta = metaFor('ms-custom')
+        assert customMs.visibleItemValues() == ['CustomA']
+
+        // Pre-populated CachedMetaData on SeleniumProvider avoids extra metadata lookups on id()
+        org.openqa.selenium.WebDriver driver = mock(org.openqa.selenium.WebDriver, withSettings().extraInterfaces(org.openqa.selenium.JavascriptExecutor))
+        org.openqa.selenium.JavascriptExecutor js = (org.openqa.selenium.JavascriptExecutor) driver
+        sc.tyro.web.SeleniumProvider sp = new sc.tyro.web.SeleniumProvider(driver)
+        sc.tyro.bundle.html5.list.Select spSelect = new sc.tyro.bundle.html5.list.Select()
+        spSelect.provider = sp
+        spSelect.meta = metaFor('sp-sel')
+
+        when(js.executeScript(anyString())).thenReturn('["opt-1","opt-2"]')
+        List<Option> preloaded = spSelect.selectedItems()
+        assert preloaded*.id() == ['opt-1', 'opt-2']
+        verify(js, times(1)).executeScript(anyString())
     }
 }

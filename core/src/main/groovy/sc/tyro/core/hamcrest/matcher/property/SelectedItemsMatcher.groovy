@@ -17,6 +17,7 @@ package sc.tyro.core.hamcrest.matcher.property
 
 import sc.tyro.core.component.Item
 import sc.tyro.core.hamcrest.matcher.property.dummy.DummyItem
+import sc.tyro.core.support.property.ItemQuerySupport
 import sc.tyro.core.support.property.ItemSupport
 
 import static java.lang.String.valueOf
@@ -26,16 +27,26 @@ import static java.lang.String.valueOf
  * @since 1.0.0
  */
 class SelectedItemsMatcher extends CollectionPropertyMatcher<ItemSupport, Item> {
+    private final boolean valueBased
+
     SelectedItemsMatcher(String... values) {
         super(ItemSupport, values ? values.collect { new DummyItem(it) } : [])
+        this.valueBased = true
     }
 
     SelectedItemsMatcher(Item... items) {
         super(ItemSupport, items ? Arrays.asList(items) : [])
+        this.valueBased = false
     }
 
     @Override
     protected List<Item> actualElements(ItemSupport component) {
+        if (component instanceof ItemQuerySupport) {
+            ItemQuerySupport query = (ItemQuerySupport) component
+            return valueBased
+                    ? query.selectedItemValues().collect { new DummyItem(it) } as List<Item>
+                    : (List<Item>) query.selectedItems()
+        }
         component.items().findAll { item -> item.selected() }
     }
 
