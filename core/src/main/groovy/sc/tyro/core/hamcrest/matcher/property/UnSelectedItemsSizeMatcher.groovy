@@ -31,12 +31,6 @@ class UnSelectedItemsSizeMatcher extends PropertyMatcher<ItemSupport> {
         this.number = number
     }
 
-    private static int unselectedCount(ItemSupport component) {
-        component instanceof ItemQuerySupport
-                ? ((ItemQuerySupport) component).unselectedItemValues().size()
-                : component.items().findAll { !it.selected() }.size()
-    }
-
     @Override
     protected boolean matchesSafely(ItemSupport component) {
         unselectedCount(component) == number
@@ -50,5 +44,11 @@ class UnSelectedItemsSizeMatcher extends PropertyMatcher<ItemSupport> {
     @Override
     protected void describeMismatchSafely(ItemSupport component, Description mismatchDescription) {
         mismatchDescription.appendText('has ' + unselectedCount(component)).appendText(' unselected item(s)')
+    }
+
+    private static int unselectedCount(ItemSupport component) {
+        component instanceof ItemQuerySupport
+                ? ((ItemQuerySupport) component).unselectedItemValues().size()
+                : component.items().findAll { !it.selected() }.size()
     }
 }

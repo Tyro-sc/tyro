@@ -31,12 +31,6 @@ class DisabledItemsSizeMatcher extends PropertyMatcher<ItemSupport> {
         this.number = number
     }
 
-    private static int disabledCount(ItemSupport component) {
-        component instanceof ItemQuerySupport
-                ? ((ItemQuerySupport) component).disabledItemValues().size()
-                : component.items().findAll { !it.enabled() }.size()
-    }
-
     @Override
     protected boolean matchesSafely(ItemSupport component) {
         disabledCount(component) == number
@@ -51,4 +45,11 @@ class DisabledItemsSizeMatcher extends PropertyMatcher<ItemSupport> {
     protected void describeMismatchSafely(ItemSupport component, Description mismatchDescription) {
         mismatchDescription.appendText('has ' + disabledCount(component)).appendText(' disabled item(s)')
     }
+
+    private static int disabledCount(ItemSupport component) {
+        component instanceof ItemQuerySupport
+                ? ((ItemQuerySupport) component).disabledItemValues().size()
+                : component.items().findAll { !it.enabled() }.size()
+    }
+
 }

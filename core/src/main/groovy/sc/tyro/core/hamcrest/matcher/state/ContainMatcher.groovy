@@ -32,7 +32,7 @@ class ContainMatcher extends StateMatcher<Component> {
 
     ContainMatcher(Collection<? extends Component> components) {
         super(Component)
-        this.components = components ? Collections.unmodifiableList(new ArrayList<>(components)) : Collections.emptyList()
+        this.components = components ? Collections.unmodifiableList(new ArrayList<>(components)) : Collections.emptyList() as List<Component>
     }
 
     @Override

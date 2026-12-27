@@ -36,22 +36,6 @@ class VisibleItemMatcher extends PropertyMatcher<ItemSupport> {
         this.item = item
     }
 
-    private static Object firstVisibleValue(ItemSupport component) {
-        if (component.metaClass.respondsTo(component, 'visibleItemValues')) {
-            List<?> values = (List<?>) component.visibleItemValues()
-            return values ? values[0] : null
-        }
-        firstVisible(component)?.value()
-    }
-
-    private static Item firstVisible(ItemSupport component) {
-        if (component.metaClass.respondsTo(component, 'visibleItems')) {
-            List<? extends Item> visible = (List<? extends Item>) component.visibleItems()
-            return visible ? visible[0] : null
-        }
-        component.items().find { item -> item.visible() }
-    }
-
     @Override
     protected boolean matchesSafely(ItemSupport component) {
         if (value) {
@@ -68,5 +52,21 @@ class VisibleItemMatcher extends PropertyMatcher<ItemSupport> {
     @Override
     protected void describeMismatchSafely(ItemSupport component, Description mismatchDescription) {
         mismatchDescription.appendText('has visible item ').appendValue(firstVisibleValue(component))
+    }
+
+    private static Object firstVisibleValue(ItemSupport component) {
+        if (component.metaClass.respondsTo(component, 'visibleItemValues')) {
+            List<?> values = (List<?>) component.visibleItemValues()
+            return values ? values[0] : null
+        }
+        firstVisible(component)?.value()
+    }
+
+    private static Item firstVisible(ItemSupport component) {
+        if (component.metaClass.respondsTo(component, 'visibleItems')) {
+            List<? extends Item> visible = (List<? extends Item>) component.visibleItems()
+            return visible ? visible[0] : null
+        }
+        component.items().find { item -> item.visible() }
     }
 }
