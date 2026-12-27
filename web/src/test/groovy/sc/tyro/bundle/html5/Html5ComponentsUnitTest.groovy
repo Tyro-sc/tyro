@@ -158,7 +158,8 @@ class Html5ComponentsUnitTest {
         assertThat(ms.group('Missing'), is(nullValue()))
 
         Option opt1 = mock(Option)
-        when(provider.findAll(Option, By.expression('[id="ms-1"] option:checked'))).thenReturn([opt1])
+        when(provider.getJson(contains('"ms-1"'))).thenReturn(['opt-1'])
+        when(provider.find(Option, By.expression('[id="opt-1"]'))).thenReturn(opt1)
 
         assert ms.selectedItems() == [opt1]
         verify(opt1, never()).selected()
@@ -240,7 +241,7 @@ class Html5ComponentsUnitTest {
     }
 
     @Test
-    @DisplayName("Should query selected/unselected/disabled options and item(value) in single round-trips")
+    @DisplayName("Should query selected/unselected/disabled options, bulk values, and item(value) in single round-trips")
     void selectAndOptionGroupItemQueries() {
         Provider provider = mock(Provider)
         sc.tyro.bundle.html5.list.Select select = new sc.tyro.bundle.html5.list.Select()
@@ -249,18 +250,31 @@ class Html5ComponentsUnitTest {
 
         Option optA = mock(Option)
         Option optB = mock(Option)
-        when(provider.findAll(Option, By.expression('[id="sel-1"] option:checked'))).thenReturn([optA])
-        when(provider.findAll(Option, By.expression('[id="sel-1"] option:not(:checked)'))).thenReturn([optB])
+        when(provider.getJson(contains('=== true'))).thenReturn(['opt-a'])
+        when(provider.getJson(contains('=== false'))).thenReturn(['opt-b'])
+        when(provider.find(Option, By.expression('[id="opt-a"]'))).thenReturn(optA)
+        when(provider.find(Option, By.expression('[id="opt-b"]'))).thenReturn(optB)
         when(provider.findAll(Option, By.expression('[id="sel-1"]:disabled option, [id="sel-1"] option:disabled, [id="sel-1"] option[disabled]'))).thenReturn([optB])
 
         assert select.selectedItems() == [optA]
         assert select.unselectedItems() == [optB]
         assert select.disabledItems() == [optB]
 
-        when(provider.eval(eq('sel-1'), contains('"Canada"'))).thenReturn('opt-ca')
+        // Bulk values
+        when(provider.getJson(contains('optValue(opt, inDatalist)'))).thenReturn(['Canada'])
+        assert select.selectedItemValues() == ['Canada']
+        assert select.unselectedItemValues() == ['Canada']
+        assert select.disabledItemValues() == ['Canada']
+
+        // Prefixed option IDs avoid collisions with null/undefined/__TYRO_MISSING__
+        when(provider.eval(eq('sel-1'), contains('"Canada"'))).thenReturn('id:opt-ca')
         when(provider.find(Option, By.expression('[id="opt-ca"]'))).thenReturn(optA)
         assertThat(select.item('Canada'), is(optA))
         assertThat(select.item(null), is(nullValue()))
+
+        when(provider.eval(eq('sel-1'), contains('"Sentinel"'))).thenReturn('id:__TYRO_MISSING__')
+        when(provider.find(Option, By.expression('[id="__TYRO_MISSING__"]'))).thenReturn(optB)
+        assertThat(select.item('Sentinel'), is(optB))
 
         when(provider.eval(eq('sel-1'), contains('"Missing"'))).thenReturn('')
         assertThat(select.item('Missing'), is(nullValue()))
@@ -270,5 +284,20 @@ class Html5ComponentsUnitTest {
         group.meta = metaFor('grp-1')
         when(provider.findAll(Option, By.expression('select:disabled [id="grp-1"] option, [id="grp-1"]:disabled option, [id="grp-1"] option:disabled, [id="grp-1"] option[disabled]'))).thenReturn([optB])
         assert group.disabledItems() == [optB]
+
+        // MultiSelect.visibleItems(): hidden select returns empty; empty size-3 select returns empty without throwing
+        MultiSelect ms = new MultiSelect()
+        ms.provider = provider
+        ms.meta = metaFor('ms-vis')
+        when(provider.visible(ms)).thenReturn(false)
+        assertThat(ms.visibleItems(), is(empty()))
+
+        when(provider.visible(ms)).thenReturn(true)
+        when(provider.eval('ms-vis', 'it.size')).thenReturn('3')
+        when(provider.findAll(Option, By.expression('[id="ms-vis"] option'))).thenReturn([])
+        assertThat(ms.visibleItems(), is(empty()))
+
+        when(provider.findAll(Option, By.expression('[id="ms-vis"] option'))).thenReturn([optA, optB])
+        assert ms.visibleItems() == [optA, optB]
     }
 }

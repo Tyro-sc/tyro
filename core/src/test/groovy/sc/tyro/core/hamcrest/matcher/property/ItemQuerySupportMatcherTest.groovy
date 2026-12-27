@@ -43,6 +43,9 @@ class ItemQuerySupportMatcherTest {
         when(cmp.selectedItems()).thenReturn([selected])
         when(cmp.unselectedItems()).thenReturn([unselected])
         when(cmp.disabledItems()).thenReturn([disabled])
+        when(cmp.selectedItemValues()).thenReturn(['A'])
+        when(cmp.unselectedItemValues()).thenReturn(['B'])
+        when(cmp.disabledItemValues()).thenReturn(['C'])
 
         assertThat(cmp, has(selectedItem('A')))
         assertThat(cmp, has(selectedItems('A')))
@@ -58,8 +61,11 @@ class ItemQuerySupportMatcherTest {
 
         verify(cmp, never()).items()
         verify(selected, never()).selected()
+        verify(selected, never()).value()
         verify(unselected, never()).selected()
+        verify(unselected, never()).value()
         verify(disabled, never()).enabled()
+        verify(disabled, never()).value()
     }
 
     @Test
@@ -69,12 +75,13 @@ class ItemQuerySupportMatcherTest {
         when(empty.selectedItems()).thenReturn([])
         when(empty.unselectedItems()).thenReturn([])
         when(empty.disabledItems()).thenReturn([])
+        when(empty.selectedItemValues()).thenReturn([])
+        when(empty.unselectedItemValues()).thenReturn([])
+        when(empty.disabledItemValues()).thenReturn([])
 
-        Item item1 = mock(Item)
-        when(item1.value()).thenReturn('A')
         ItemQuerySupport one = mock(ItemQuerySupport)
-        when(one.selectedItems()).thenReturn([item1])
-        when(one.disabledItems()).thenReturn([item1])
+        when(one.selectedItemValues()).thenReturn(['A'])
+        when(one.disabledItemValues()).thenReturn(['A'])
 
         assertThrows(AssertionError, { assertThat(empty, has(selectedItem('A'))) })
         assertThrows(AssertionError, { assertThat(empty, has(unSelectedItem('A'))) })

@@ -26,6 +26,14 @@ import sc.tyro.web.internal.CssSelectors
  */
 @PackageScope
 final class OptionQueries {
+    private static final String ID_PREFIX = 'id:'
+
+    private static final String OPTION_VALUE_FN =
+            "const optValue = (opt, inDatalist) => inDatalist ? (opt.value || '') : (opt.textContent.trim().length > 0 ? opt.textContent.trim() : (opt.getAttribute('label') || ''));"
+
+    private static final String OPTION_SELECTED_FN =
+            "const isSelected = (opt, dl, listInputs) => { if (!dl) return Boolean(opt.selected); const v = opt.value || ''; return Boolean(v && listInputs.some(inp => inp.value === v)); };"
+
     private OptionQueries() {
     }
 
@@ -37,19 +45,23 @@ final class OptionQueries {
         if (value == null) {
             return null
         }
-        String optionId = owner.provider.eval(
+        String encoded = owner.provider.eval(
                 owner.id(),
-                "(() => { if (!it) return ''; const target = ${JsonOutput.toJson(value)}; const opts = Element.prototype.querySelectorAll.call(it, 'option'); for (const opt of opts) { const t = opt.textContent.trim(); const v = t.length > 0 ? t : (opt.getAttribute('label') || ''); if (v === target) return window.__tyro.ensureId(opt); } return ''; })()"
+                "(() => { if (!it) return ''; const target = ${JsonOutput.toJson(value)}; const inDatalist = Boolean(it.closest('datalist')); ${OPTION_VALUE_FN} const opts = Element.prototype.querySelectorAll.call(it, 'option'); for (const opt of opts) { if (optValue(opt, inDatalist) === target) return '${ID_PREFIX}' + window.__tyro.ensureId(opt); } return ''; })()"
         )
+        if (!encoded || !encoded.startsWith(ID_PREFIX)) {
+            return null
+        }
+        String optionId = encoded.substring(ID_PREFIX.length())
         optionId ? owner.provider.find(Option, By.expression(CssSelectors.byId(optionId))) : null
     }
 
     static List<Option> selectedItems(Component owner) {
-        owner.provider.findAll(Option, By.expression("${CssSelectors.byId(owner.id())} option:checked"))
+        findOptionsBySelectedState(owner, true)
     }
 
     static List<Option> unselectedItems(Component owner) {
-        owner.provider.findAll(Option, By.expression("${CssSelectors.byId(owner.id())} option:not(:checked)"))
+        findOptionsBySelectedState(owner, false)
     }
 
     static List<Option> disabledItems(Component owner, boolean insideSelect = false) {
@@ -58,5 +70,40 @@ final class OptionQueries {
                 ? "select:disabled ${sel} option, ${sel}:disabled option, ${sel} option:disabled, ${sel} option[disabled]"
                 : "${sel}:disabled option, ${sel} option:disabled, ${sel} option[disabled]"
         owner.provider.findAll(Option, By.expression(expr))
+    }
+
+    static List<String> selectedItemValues(Component owner) {
+        findOptionValuesBySelectedState(owner, true)
+    }
+
+    static List<String> unselectedItemValues(Component owner) {
+        findOptionValuesBySelectedState(owner, false)
+    }
+
+    static List<String> disabledItemValues(Component owner) {
+        String ownerIdJson = JsonOutput.toJson(owner.id())
+        List<String> values = owner.provider.getJson(
+                "(() => { const el = document.getElementById(${ownerIdJson}); if (!el) return []; const inDatalist = Boolean(el.closest('datalist')); const selDisabled = Boolean(el.closest('select')?.matches(':disabled')); ${OPTION_VALUE_FN} const out = []; const opts = Element.prototype.querySelectorAll.call(el, 'option'); for (const opt of opts) { if (selDisabled || opt.matches(':disabled') || opt.hasAttribute('disabled')) { out.push(optValue(opt, inDatalist)); } } return out; })()"
+        )
+        values ?: Collections.emptyList()
+    }
+
+    private static List<Option> findOptionsBySelectedState(Component owner, boolean wantSelected) {
+        String ownerIdJson = JsonOutput.toJson(owner.id())
+        List<String> ids = owner.provider.getJson(
+                "(() => { const el = document.getElementById(${ownerIdJson}); if (!el) return []; const dl = el.closest('datalist'); const listInputs = dl ? Array.from(document.querySelectorAll('input[list]')).filter(inp => inp.list === dl) : []; ${OPTION_SELECTED_FN} const out = []; const opts = Element.prototype.querySelectorAll.call(el, 'option'); for (const opt of opts) { if (isSelected(opt, dl, listInputs) === ${wantSelected}) { out.push(window.__tyro.ensureId(opt)); } } return out; })()"
+        )
+        if (!ids) {
+            return Collections.emptyList()
+        }
+        ids.collect { String id -> owner.provider.find(Option, By.expression(CssSelectors.byId(id))) }
+    }
+
+    private static List<String> findOptionValuesBySelectedState(Component owner, boolean wantSelected) {
+        String ownerIdJson = JsonOutput.toJson(owner.id())
+        List<String> values = owner.provider.getJson(
+                "(() => { const el = document.getElementById(${ownerIdJson}); if (!el) return []; const dl = el.closest('datalist'); const inDatalist = Boolean(dl); const listInputs = dl ? Array.from(document.querySelectorAll('input[list]')).filter(inp => inp.list === dl) : []; ${OPTION_VALUE_FN} ${OPTION_SELECTED_FN} const out = []; const opts = Element.prototype.querySelectorAll.call(el, 'option'); for (const opt of opts) { if (isSelected(opt, dl, listInputs) === ${wantSelected}) { out.push(optValue(opt, inDatalist)); } } return out; })()"
+        )
+        values ?: Collections.emptyList()
     }
 }

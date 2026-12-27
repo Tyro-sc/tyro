@@ -37,6 +37,14 @@ class UnSelectedItemMatcher extends PropertyMatcher<ItemSupport> {
         this.item = item
     }
 
+    private static Object firstUnselectedValue(ItemSupport component) {
+        if (component instanceof ItemQuerySupport) {
+            List<?> values = ((ItemQuerySupport) component).unselectedItemValues()
+            return values ? values[0] : null
+        }
+        component.items().find { item -> !item.selected() }?.value()
+    }
+
     private static Item firstUnselected(ItemSupport component) {
         if (component instanceof ItemQuerySupport) {
             List<? extends Item> unselected = ((ItemQuerySupport) component).unselectedItems()
@@ -48,7 +56,7 @@ class UnSelectedItemMatcher extends PropertyMatcher<ItemSupport> {
     @Override
     protected boolean matchesSafely(ItemSupport component) {
         if (value) {
-            return firstUnselected(component)?.value() == value
+            return firstUnselectedValue(component) == value
         }
         firstUnselected(component) == item
     }
@@ -60,6 +68,6 @@ class UnSelectedItemMatcher extends PropertyMatcher<ItemSupport> {
 
     @Override
     protected void describeMismatchSafely(ItemSupport component, Description mismatchDescription) {
-        mismatchDescription.appendText('has unselected item ').appendValue(firstUnselected(component)?.value())
+        mismatchDescription.appendText('has unselected item ').appendValue(firstUnselectedValue(component))
     }
 }

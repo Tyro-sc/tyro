@@ -29,4 +29,10 @@ interface ItemQuerySupport extends ItemSupport {
     List<? extends Item> unselectedItems()
 
     List<? extends Item> disabledItems()
+
+    List<?> selectedItemValues()
+
+    List<?> unselectedItemValues()
+
+    List<?> disabledItemValues()
 }

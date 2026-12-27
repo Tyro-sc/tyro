@@ -38,7 +38,7 @@ class UnSelectedItemsMatcher extends CollectionPropertyMatcher<ItemSupport, Item
     @Override
     protected List<Item> actualElements(ItemSupport component) {
         component instanceof ItemQuerySupport
-                ? (List<Item>) ((ItemQuerySupport) component).unselectedItems()
+                ? ((ItemQuerySupport) component).unselectedItemValues().collect { new DummyItem(it) } as List<Item>
                 : component.items().findAll { item -> !item.selected() }
     }
 

@@ -37,6 +37,14 @@ class SelectedItemMatcher extends PropertyMatcher<ItemSupport> {
         this.item = item
     }
 
+    private static Object firstSelectedValue(ItemSupport component) {
+        if (component instanceof ItemQuerySupport) {
+            List<?> values = ((ItemQuerySupport) component).selectedItemValues()
+            return values ? values[0] : null
+        }
+        component.items().find { item -> item.selected() }?.value()
+    }
+
     private static Item firstSelected(ItemSupport component) {
         if (component instanceof ItemQuerySupport) {
             List<? extends Item> selected = ((ItemQuerySupport) component).selectedItems()
@@ -48,7 +56,7 @@ class SelectedItemMatcher extends PropertyMatcher<ItemSupport> {
     @Override
     protected boolean matchesSafely(ItemSupport component) {
         if (value) {
-            return firstSelected(component)?.value() == value
+            return firstSelectedValue(component) == value
         }
         firstSelected(component) == item
     }
@@ -60,6 +68,6 @@ class SelectedItemMatcher extends PropertyMatcher<ItemSupport> {
 
     @Override
     protected void describeMismatchSafely(ItemSupport component, Description mismatchDescription) {
-        mismatchDescription.appendText('has selected item ').appendValue(firstSelected(component)?.value())
+        mismatchDescription.appendText('has selected item ').appendValue(firstSelectedValue(component))
     }
 }

@@ -33,7 +33,7 @@ class DisabledItemsSizeMatcher extends PropertyMatcher<ItemSupport> {
 
     private static int disabledCount(ItemSupport component) {
         component instanceof ItemQuerySupport
-                ? ((ItemQuerySupport) component).disabledItems().size()
+                ? ((ItemQuerySupport) component).disabledItemValues().size()
                 : component.items().findAll { !it.enabled() }.size()
     }
 

@@ -33,7 +33,7 @@ class UnSelectedItemsSizeMatcher extends PropertyMatcher<ItemSupport> {
 
     private static int unselectedCount(ItemSupport component) {
         component instanceof ItemQuerySupport
-                ? ((ItemQuerySupport) component).unselectedItems().size()
+                ? ((ItemQuerySupport) component).unselectedItemValues().size()
                 : component.items().findAll { !it.selected() }.size()
     }
 

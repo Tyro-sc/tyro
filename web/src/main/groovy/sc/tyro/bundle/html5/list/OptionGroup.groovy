@@ -51,6 +51,21 @@ class OptionGroup extends Group implements ItemQuerySupport {
     }
 
     @Override
+    List<String> selectedItemValues() {
+        OptionQueries.selectedItemValues(this)
+    }
+
+    @Override
+    List<String> unselectedItemValues() {
+        OptionQueries.unselectedItemValues(this)
+    }
+
+    @Override
+    List<String> disabledItemValues() {
+        OptionQueries.disabledItemValues(this)
+    }
+
+    @Override
     String value() {
         provider.eval(id(), "it.getAttribute('label')")
     }

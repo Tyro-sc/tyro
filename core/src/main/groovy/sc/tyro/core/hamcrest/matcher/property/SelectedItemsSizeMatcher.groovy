@@ -33,7 +33,7 @@ class SelectedItemsSizeMatcher extends PropertyMatcher<ItemSupport> {
 
     private static int selectedCount(ItemSupport component) {
         component instanceof ItemQuerySupport
-                ? ((ItemQuerySupport) component).selectedItems().size()
+                ? ((ItemQuerySupport) component).selectedItemValues().size()
                 : component.items().findAll { it.selected() }.size()
     }
 

@@ -33,6 +33,14 @@ class DisabledItemMatcher extends PropertyMatcher<ItemSupport> {
         this.item = item
     }
 
+    private static Object firstDisabledValue(ItemSupport component) {
+        if (component instanceof ItemQuerySupport) {
+            List<?> values = ((ItemQuerySupport) component).disabledItemValues()
+            return values ? values[0] : null
+        }
+        component.items().find { item -> !item.enabled() }?.value()
+    }
+
     private static Item firstDisabled(ItemSupport component) {
         if (component instanceof ItemQuerySupport) {
             List<? extends Item> disabled = ((ItemQuerySupport) component).disabledItems()
@@ -44,7 +52,7 @@ class DisabledItemMatcher extends PropertyMatcher<ItemSupport> {
     @Override
     protected boolean matchesSafely(ItemSupport component) {
         if (value) {
-            return firstDisabled(component)?.value() == value
+            return firstDisabledValue(component) == value
         }
         firstDisabled(component) == item
     }
@@ -56,6 +64,6 @@ class DisabledItemMatcher extends PropertyMatcher<ItemSupport> {
 
     @Override
     protected void describeMismatchSafely(ItemSupport component, Description mismatchDescription) {
-        mismatchDescription.appendText('has disabled item ').appendValue(firstDisabled(component)?.value())
+        mismatchDescription.appendText('has disabled item ').appendValue(firstDisabledValue(component))
     }
 }

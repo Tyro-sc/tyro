@@ -66,6 +66,21 @@ class Select extends Dropdown implements Validity, ItemQuerySupport {
     }
 
     @Override
+    List<String> selectedItemValues() {
+        OptionQueries.selectedItemValues(this)
+    }
+
+    @Override
+    List<String> unselectedItemValues() {
+        OptionQueries.unselectedItemValues(this)
+    }
+
+    @Override
+    List<String> disabledItemValues() {
+        OptionQueries.disabledItemValues(this)
+    }
+
+    @Override
     String label() {
         findFor(this)
     }
