@@ -40,11 +40,35 @@ class MultiSelect extends ListBox implements Validity, ItemQuerySupport {
         OptionQueries.item(this, value)
     }
 
+    private static final Class[] NO_ARGS = new Class[0]
+
+    private static final ClassValue<Boolean> USES_DEFAULT_VISIBLE_ITEMS = new ClassValue<Boolean>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                return type.getMethod('visibleItems').declaringClass == MultiSelect
+            } catch (NoSuchMethodException ignored) {
+                return false
+            }
+        }
+    }
+
+    private boolean usesDefaultVisibleItems() {
+        if (!USES_DEFAULT_VISIBLE_ITEMS.get(this.getClass())) {
+            return false
+        }
+        MetaMethod mm = this.getMetaClass().pickMethod('visibleItems', NO_ARGS)
+        mm instanceof org.codehaus.groovy.reflection.CachedMethod && mm.declaringClass.theClass == MultiSelect
+    }
+
     List<Option> visibleItems() {
         OptionQueries.visibleItems(this)
     }
 
-    List<String> visibleItemValues() {
+    List<Object> visibleItemValues() {
+        if (!usesDefaultVisibleItems()) {
+            return this.visibleItems().collect { it.value() }
+        }
         OptionQueries.visibleItemValues(this)
     }
 

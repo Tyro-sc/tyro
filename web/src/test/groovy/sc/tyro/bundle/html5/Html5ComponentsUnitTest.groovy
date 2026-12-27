@@ -288,16 +288,29 @@ class Html5ComponentsUnitTest {
         when(provider.findAll(Option, By.expression('select:disabled [id="grp-1"] option, [id="grp-1"]:disabled option, [id="grp-1"] option:disabled, [id="grp-1"] option[disabled]'))).thenReturn([optB])
         assert group.disabledItems() == [optB]
 
-        // MultiSelect.visibleItems() and visibleItemValues() single-round-trip queries
+        // MultiSelect.visibleItems() and visibleItemValues() use distinct ID vs value queries
         MultiSelect ms = new MultiSelect()
         ms.provider = provider
         ms.meta = metaFor('ms-vis')
-        when(provider.getJson(contains('closest(\'optgroup\')'))).thenReturn([])
+        when(provider.getJson(contains('collectVisibleOptions(el).map(opt => window.__tyro.ensureId(opt))'))).thenReturn([])
         assertThat(ms.visibleItems(), is(empty()))
 
-        when(provider.getJson(contains('closest(\'optgroup\')'))).thenReturn(['opt-a', 'opt-b'])
+        when(provider.getJson(contains('collectVisibleOptions(el).map(opt => window.__tyro.ensureId(opt))'))).thenReturn(['opt-a', 'opt-b'])
+        when(provider.getJson(contains('collectVisibleOptions(el).map(opt => optValue(opt, inDatalist))'))).thenReturn(['Montreal', 'Quebec'])
         assert ms.visibleItems() == [optA, optB]
-        assert ms.visibleItemValues() == ['opt-a', 'opt-b']
+        assert ms.visibleItemValues() == ['Montreal', 'Quebec']
+
+        // MultiSelect subclass overriding visibleItems() must not be bypassed by visibleItemValues()
+        when(optA.value()).thenReturn('CustomA')
+        MultiSelect customMs = new MultiSelect() {
+            @Override
+            List<Option> visibleItems() {
+                [optA]
+            }
+        }
+        customMs.provider = provider
+        customMs.meta = metaFor('ms-custom')
+        assert customMs.visibleItemValues() == ['CustomA']
 
         // Pre-populated CachedMetaData on SeleniumProvider avoids extra metadata lookups on id()
         org.openqa.selenium.WebDriver driver = mock(org.openqa.selenium.WebDriver, withSettings().extraInterfaces(org.openqa.selenium.JavascriptExecutor))

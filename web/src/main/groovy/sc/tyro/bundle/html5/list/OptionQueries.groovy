@@ -57,13 +57,39 @@ final class OptionQueries {
         optionId ? buildOption(owner, optionId) : null
     }
 
-    private static final String VISIBLE_NODE_FN =
-            "const isVisibleNode = (n) => { const s = window.getComputedStyle(n); return !n.hidden && s.display !== 'none' && s.visibility !== 'hidden'; };"
+    private static final String VISIBLE_OPTIONS_FN =
+            "const isVisibleNode = (n) => { const s = window.getComputedStyle(n); return !n.hidden && s.display !== 'none' && s.visibility !== 'hidden'; }; " +
+            "const collectVisibleOptions = (el) => { " +
+                "if (!el || !(el.offsetWidth || el.offsetHeight || el.getClientRects().length)) return []; " +
+                "const effectiveSize = el.size > 0 ? el.size : 4; " +
+                "const rows = []; const visibleOpts = []; " +
+                "for (const child of el.children) { " +
+                    "const tag = child.tagName; " +
+                    "if (tag === 'OPTGROUP') { " +
+                        "if (!isVisibleNode(child)) continue; " +
+                        "rows.push(null); " +
+                        "for (const opt of Element.prototype.querySelectorAll.call(child, 'option')) { " +
+                            "if (isVisibleNode(opt)) { rows.push(opt); visibleOpts.push(opt); } " +
+                        "} " +
+                    "} else if (tag === 'OPTION' && isVisibleNode(child)) { " +
+                        "rows.push(child); visibleOpts.push(child); " +
+                    "} " +
+                "} " +
+                "if (visibleOpts.length <= effectiveSize) return visibleOpts; " +
+                "let startOpt = 0; " +
+                "if (el.scrollTop > 0 && el.scrollHeight > 0 && rows.length > 0) { " +
+                    "const rowHeight = el.scrollHeight / rows.length; " +
+                    "const startRow = Math.max(0, Math.round(el.scrollTop / rowHeight)); " +
+                    "for (let i = 0; i < Math.min(startRow, rows.length); i++) { if (rows[i]) startOpt++; } " +
+                    "startOpt = Math.min(startOpt, Math.max(0, visibleOpts.length - effectiveSize)); " +
+                "} " +
+                "return visibleOpts.slice(startOpt, startOpt + effectiveSize); " +
+            "};"
 
     static List<Option> visibleItems(Component owner) {
         String ownerIdJson = JsonOutput.toJson(owner.id())
         List<String> ids = owner.provider.getJson(
-                "(() => { const el = document.getElementById(${ownerIdJson}); if (!el || !(el.offsetWidth || el.offsetHeight || el.getClientRects().length)) return []; const effectiveSize = el.size > 0 ? el.size : 4; ${VISIBLE_NODE_FN} const out = []; const opts = Element.prototype.querySelectorAll.call(el, 'option'); for (const opt of opts) { const grp = opt.closest('optgroup'); if (isVisibleNode(opt) && (!grp || isVisibleNode(grp))) { out.push(window.__tyro.ensureId(opt)); if (out.length >= effectiveSize) break; } } return out; })()"
+                "(() => { const el = document.getElementById(${ownerIdJson}); ${VISIBLE_OPTIONS_FN} return collectVisibleOptions(el).map(opt => window.__tyro.ensureId(opt)); })()"
         )
         buildOptions(owner, ids)
     }
@@ -71,7 +97,7 @@ final class OptionQueries {
     static List<String> visibleItemValues(Component owner) {
         String ownerIdJson = JsonOutput.toJson(owner.id())
         List<String> values = owner.provider.getJson(
-                "(() => { const el = document.getElementById(${ownerIdJson}); if (!el || !(el.offsetWidth || el.offsetHeight || el.getClientRects().length)) return []; const effectiveSize = el.size > 0 ? el.size : 4; const inDatalist = Boolean(el.closest('datalist')); ${OPTION_VALUE_FN} ${VISIBLE_NODE_FN} const out = []; const opts = Element.prototype.querySelectorAll.call(el, 'option'); for (const opt of opts) { const grp = opt.closest('optgroup'); if (isVisibleNode(opt) && (!grp || isVisibleNode(grp))) { out.push(optValue(opt, inDatalist)); if (out.length >= effectiveSize) break; } } return out; })()"
+                "(() => { const el = document.getElementById(${ownerIdJson}); if (!el) return []; const inDatalist = Boolean(el.closest('datalist')); ${OPTION_VALUE_FN} ${VISIBLE_OPTIONS_FN} return collectVisibleOptions(el).map(opt => optValue(opt, inDatalist)); })()"
         )
         normalizeValues(values)
     }
