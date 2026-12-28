@@ -31,6 +31,7 @@ import sc.tyro.core.input.Keyboard
 import sc.tyro.core.input.Mouse
 import sc.tyro.core.internal.Wait
 import sc.tyro.core.provider.ComponentStateProvider
+import sc.tyro.core.provider.PropertyFindProvider
 import sc.tyro.core.provider.ScopedFindProvider
 import sc.tyro.core.support.*
 import sc.tyro.core.support.property.*
@@ -478,13 +479,32 @@ class Tyro {
         return provider.findAll(clazz)
     }
 
+    private static <T extends Component> List<T> findMatchedCandidates(Provider provider, Class<T> clazz, String property, String expectedValue, Component parent) {
+        if (provider instanceof PropertyFindProvider && !isMockitoProxy(provider)) {
+            return ((PropertyFindProvider) provider).findAllByProperty(clazz, property, expectedValue, parent)
+        }
+        return null
+    }
+
     static <T extends Component> T findByLabel(String label, Class<T> clazz, Component parent) {
         Provider currentProvider = TyroConfig.current().provider
+        boolean hasLabelSupport = LabelSupport.isAssignableFrom(clazz)
         boolean hasPlaceholderSupport = PlaceholderSupport.isAssignableFrom(clazz)
-        List<T> matched = findCandidates(currentProvider, superClassOf(clazz), parent)
-                .findAll {
-                    (LabelSupport.isAssignableFrom(clazz) ? it.label() == label : false) || (hasPlaceholderSupport ? it.placeholder() == label : false)
-                }
+        List<T> matched
+        if (!hasLabelSupport && !hasPlaceholderSupport) {
+            matched = Collections.emptyList()
+        } else {
+            String prop = hasLabelSupport && hasPlaceholderSupport
+                    ? 'labelOrPlaceholder'
+                    : (hasLabelSupport ? 'label' : 'placeholder')
+            matched = findMatchedCandidates(currentProvider, superClassOf(clazz), prop, label, parent)
+            if (matched == null) {
+                matched = findCandidates(currentProvider, superClassOf(clazz), parent)
+                        .findAll {
+                            (hasLabelSupport ? it.label() == label : false) || (hasPlaceholderSupport ? it.placeholder() == label : false)
+                        }
+            }
+        }
         Map<String, T> byId = new LinkedHashMap<>()
         matched.each { T c ->
             T existing = byId.get(c.id())
@@ -492,7 +512,7 @@ class Tyro {
                 byId.put(c.id(), c)
             }
         }
-        Set<T> components = new LinkedHashSet<>(byId.values())
+        Collection<T> components = byId.values()
         if (parent != null && !(currentProvider instanceof ScopedFindProvider)) {
             components = components.findAll { currentProvider.contains(parent, it) }
         }
@@ -500,10 +520,94 @@ class Tyro {
         (T) getComponent(components, clazz, label, "label${hasPlaceholderSupport ? ' or placeholder' : ''}")
     }
 
+    private static Object propertyEqualityKey(Component c, String property) {
+        Class<?> eqDeclaring = null
+        try {
+            eqDeclaring = c.getClass().getMethod('equals', Object).declaringClass
+        } catch (NoSuchMethodException ignored) {
+            eqDeclaring = null
+        }
+        if (eqDeclaring == null) {
+            return null
+        }
+        if (eqDeclaring == Component) {
+            return ['id', c.id()]
+        }
+        if (property == 'value') {
+            if (c instanceof Item && (eqDeclaring == Item || eqDeclaring.name == 'sc.tyro.bundle.html5.list.Option' || eqDeclaring.name == 'sc.tyro.bundle.html5.list.Li')) {
+                return ['value', eqDeclaring == Item ? Item : c.getClass()]
+            }
+            if (c instanceof Group && eqDeclaring == Group) {
+                return ['value', Group]
+            }
+            if (c instanceof Cell && eqDeclaring == Cell) {
+                return ['value', Cell]
+            }
+        } else if (property == 'title') {
+            if (c instanceof Row && eqDeclaring == Row) {
+                return ['title', Row]
+            }
+            if (c instanceof Column && eqDeclaring == Column) {
+                return ['title', Column]
+            }
+        } else if (property == 'text') {
+            if (c instanceof DescriptionTerm && eqDeclaring == DescriptionTerm) {
+                return ['text', DescriptionTerm]
+            }
+            if (c instanceof DescriptionDetail && eqDeclaring == DescriptionDetail) {
+                return ['text', DescriptionDetail]
+            }
+        }
+        return null
+    }
+
+    private static <T extends Component> Collection<T> deduplicateMatched(List<T> matched, boolean fromPropertyFind, String property, Class<T> clazz) {
+        if (!fromPropertyFind) {
+            return matched.toSet()
+        }
+        if (matched.size() <= 1) {
+            return matched
+        }
+        Map<String, T> byId = new LinkedHashMap<>()
+        matched.each { T c ->
+            T existing = byId.get(c.id())
+            if (existing == null || (!clazz.isAssignableFrom(existing.class) && clazz.isAssignableFrom(c.class))) {
+                byId.put(c.id(), c)
+            }
+        }
+        Collection<T> uniqueById = byId.values()
+        if (uniqueById.size() <= 1) {
+            return uniqueById
+        }
+        Map<Object, T> byEqKey = new LinkedHashMap<>()
+        for (T c : uniqueById) {
+            Object key = propertyEqualityKey(c, property)
+            if (key == null) {
+                return uniqueById.toSet()
+            }
+            if (!byEqKey.containsKey(key)) {
+                byEqKey.put(key, c)
+            }
+        }
+        byEqKey.values()
+    }
+
     static <T extends Component> T findByText(String text, Class<T> clazz, Component parent) {
         Provider currentProvider = TyroConfig.current().provider
-        Set<T> components = findCandidates(currentProvider, superClassOf(clazz), parent)
-                .findAll { (TextSupport.isAssignableFrom(clazz) ? it.text() == text : false) }.toSet()
+        List<T> matched
+        boolean fromPropertyFind = false
+        if (!TextSupport.isAssignableFrom(clazz)) {
+            matched = Collections.emptyList()
+        } else {
+            matched = findMatchedCandidates(currentProvider, superClassOf(clazz), 'text', text, parent)
+            if (matched != null) {
+                fromPropertyFind = true
+            } else {
+                matched = findCandidates(currentProvider, superClassOf(clazz), parent)
+                        .findAll { it.text() == text }
+            }
+        }
+        Collection<T> components = deduplicateMatched(matched, fromPropertyFind, 'text', clazz)
         if (parent != null && !(currentProvider instanceof ScopedFindProvider)) {
             components = components.findAll { currentProvider.contains(parent, it) }
         }
@@ -513,8 +617,20 @@ class Tyro {
 
     static <T extends Component> T findByValue(String value, Class<T> clazz, Component parent) {
         Provider currentProvider = TyroConfig.current().provider
-        Set<T> components = findCandidates(currentProvider, superClassOf(clazz), parent)
-                .findAll { (ValueSupport.isAssignableFrom(clazz) ? it.value() == value : false) }.toSet()
+        List<T> matched
+        boolean fromPropertyFind = false
+        if (!ValueSupport.isAssignableFrom(clazz)) {
+            matched = Collections.emptyList()
+        } else {
+            matched = findMatchedCandidates(currentProvider, superClassOf(clazz), 'value', value, parent)
+            if (matched != null) {
+                fromPropertyFind = true
+            } else {
+                matched = findCandidates(currentProvider, superClassOf(clazz), parent)
+                        .findAll { it.value() == value }
+            }
+        }
+        Collection<T> components = deduplicateMatched(matched, fromPropertyFind, 'value', clazz)
         if (parent != null && !(currentProvider instanceof ScopedFindProvider)) {
             components = components.findAll { currentProvider.contains(parent, it) }
         }
@@ -524,8 +640,20 @@ class Tyro {
 
     static <T extends Component> T findByTitle(String title, Class<T> clazz, Component parent) {
         Provider currentProvider = TyroConfig.current().provider
-        Set<T> components = findCandidates(currentProvider, superClassOf(clazz), parent)
-                .findAll { (TitleSupport.isAssignableFrom(clazz) ? it.title() == title : false) }.toSet()
+        List<T> matched
+        boolean fromPropertyFind = false
+        if (!TitleSupport.isAssignableFrom(clazz)) {
+            matched = Collections.emptyList()
+        } else {
+            matched = findMatchedCandidates(currentProvider, superClassOf(clazz), 'title', title, parent)
+            if (matched != null) {
+                fromPropertyFind = true
+            } else {
+                matched = findCandidates(currentProvider, superClassOf(clazz), parent)
+                        .findAll { it.title() == title }
+            }
+        }
+        Collection<T> components = deduplicateMatched(matched, fromPropertyFind, 'title', clazz)
         if (parent != null && !(currentProvider instanceof ScopedFindProvider)) {
             components = components.findAll { currentProvider.contains(parent, it) }
         }
@@ -547,7 +675,7 @@ class Tyro {
             type(CTRL + text)
     }
 
-    private static <T extends Component> T getComponent(Set<T> components, Class<T> clazz, String value, String selector) {
+    private static <T extends Component> T getComponent(Collection<T> components, Class<T> clazz, String value, String selector) {
         Collection assignable = components.findAll { clazz.isAssignableFrom(it.class) }
 
         if (assignable.size() == 1) return (T) assignable[0]
@@ -570,7 +698,7 @@ class Tyro {
         return last.superclass == Component ? last : clazz
     }
 
-    private static String buildMessage(String pre, Set components, Class clazz, String selector) {
+    private static String buildMessage(String pre, Collection components, Class clazz, String selector) {
         String message = "${pre} Component(s) ${clazz.name} ${selector}" + System.lineSeparator()
 
         String[] headers = new String[]{"Type", "Selector", "ID"}
