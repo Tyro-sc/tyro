@@ -22,7 +22,7 @@
 
     <groupId>sc.tyro</groupId>
     <artifactId>tyro</artifactId>
-    <version>1.7.1-SNAPSHOT</version>
+    <version>1.8.0</version>
     <packaging>pom</packaging>
 
     <name>Tyro</name>
@@ -189,10 +189,7 @@
                                 <sequential if:set="run.codenarc">
                                     <taskdef name="codenarc" classname="org.codenarc.ant.CodeNarcTask" classpathref="maven.plugin.classpath"/>
                                     <mkdir dir="${project.build.directory}/codenarc"/>
-                                    <codenarc ruleSetFiles="file:${maven.multiModuleProjectDirectory}/codenarc/ruleset.groovy"
-                                              failOnError="true"
-                                              maxPriority1Violations="0"
-                                              maxPriority2Violations="0">
+                                    <codenarc ruleSetFiles="file:${maven.multiModuleProjectDirectory}/codenarc/ruleset.groovy" failOnError="true" maxPriority1Violations="0" maxPriority2Violations="0">
                                         <fileset dir="${project.basedir}/src/main/groovy">
                                             <include name="**/*.groovy"/>
                                         </fileset>
@@ -339,17 +336,9 @@
                                         <sequential if:set="has.groovy.sources">
                                             <taskdef name="groovydoc" classname="org.codehaus.groovy.ant.Groovydoc" classpathref="maven.plugin.classpath"/>
                                             <mkdir dir="${project.build.directory}/groovydoc"/>
-                                            <groovydoc destdir="${project.build.directory}/groovydoc"
-                                                       sourcepath="${project.basedir}/src/main/groovy"
-                                                       packagenames="**.*"
-                                                       windowtitle="${project.name} ${project.version}"
-                                                       doctitle="${project.name} ${project.version}"
-                                                       use="true"/>
-                                            <jar destfile="${project.build.directory}/${project.build.finalName}-javadoc.jar"
-                                                 basedir="${project.build.directory}/groovydoc"/>
-                                            <attachartifact file="${project.build.directory}/${project.build.finalName}-javadoc.jar"
-                                                            classifier="javadoc"
-                                                            type="jar"/>
+                                            <groovydoc destdir="${project.build.directory}/groovydoc" sourcepath="${project.basedir}/src/main/groovy" packagenames="**.*" windowtitle="${project.name} ${project.version}" doctitle="${project.name} ${project.version}" use="true"/>
+                                            <jar destfile="${project.build.directory}/${project.build.finalName}-javadoc.jar" basedir="${project.build.directory}/groovydoc"/>
+                                            <attachartifact file="${project.build.directory}/${project.build.finalName}-javadoc.jar" classifier="javadoc" type="jar"/>
                                         </sequential>
                                     </target>
                                 </configuration>
