@@ -484,13 +484,40 @@ class WebInternalUnitTest {
         assertThat(findByTextCaptor.value, containsString('"Save"'))
         assertThat(findByTextCaptor.value.contains('Node.prototype.contains'), is(false))
 
-        // Custom user subclass outside sc.tyro.bundle.html5.* falls back cleanly (returns null from findAllByProperty)
+        // Custom user subclass falls back cleanly (returns null from findAllByProperty)
         Config.componentTypes.add(CustomLabelButton)
         try {
             assertThat(sp.findAllByProperty(sc.tyro.core.component.Button, 'text', 'Save', parent), is(nullValue()))
         } finally {
             Config.componentTypes.remove(CustomLabelButton)
         }
+
+        // InputTypeNumber / InputTypeRange value() returns BigDecimal -> must fall back (return null)
+        assertThat(sc.tyro.web.internal.PropertyExtractors.matcherFor(sc.tyro.bundle.html5.input.InputTypeNumber, 'value'), is(nullValue()))
+        assertThat(sc.tyro.web.internal.PropertyExtractors.matcherFor(sc.tyro.bundle.html5.input.InputTypeRange, 'value'), is(nullValue()))
+        // Li.value() maps to textContentTrim so item(...) uses single-round-trip path
+        assertThat(sc.tyro.web.internal.PropertyExtractors.matcherFor(sc.tyro.bundle.html5.list.Li, 'value'), is('textContentTrim'))
+
+        // Option lookup via findByValue deduplicates by id() without extra Option.value() / hashCode() round-trips
+        Config.componentTypes.add(sc.tyro.bundle.html5.list.Option)
+        try {
+            reset(js)
+            when(js.executeScript(anyString())).thenReturn('{"0":[{"id":"opt-1","node":"option"}]}')
+            sc.tyro.core.component.Item foundItem = Tyro.findByValue('Canada', sc.tyro.core.component.Item, null)
+            assertThat(foundItem.id(), is('opt-1'))
+            verify(js, times(1)).executeScript(anyString())
+        } finally {
+            Config.componentTypes.remove(sc.tyro.bundle.html5.list.Option)
+        }
+
+        // SeleniumProvider subclass overriding findAll() must fall back (return null from findAllByProperty)
+        SeleniumProvider filteringProvider = new SeleniumProvider(driver) {
+            @Override
+            <T extends Component> List<T> findAll(Class<T> clazz) {
+                Collections.emptyList()
+            }
+        }
+        assertThat(filteringProvider.findAllByProperty(Button, 'text', 'Save', null), is(nullValue()))
 
         // Missing parent returns empty list without throwing
         Component missingParent = mock(Component)

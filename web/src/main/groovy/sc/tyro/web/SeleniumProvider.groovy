@@ -87,8 +87,26 @@ class SeleniumProvider implements Provider, ScopedFindProvider, ComponentStatePr
         findAllScoped(clazz, parentId)
     }
 
+    private static final Class[] FIND_ALL_CLASS_ARG = [Class] as Class[]
+    private static final Class[] FIND_ALL_SCOPED_ARGS = [Class, Component] as Class[]
+
+    private boolean usesDefaultFindAll(boolean scoped) {
+        Class[] args = scoped ? FIND_ALL_SCOPED_ARGS : FIND_ALL_CLASS_ARG
+        try {
+            if (this.getClass().getMethod('findAll', args).declaringClass != SeleniumProvider) {
+                return false
+            }
+        } catch (NoSuchMethodException ignored) {
+            return false
+        }
+        isDefaultCachedMethod(this.getMetaClass().pickMethod('findAll', args))
+    }
+
     @Override
     <T extends Component> List<T> findAllByProperty(Class<T> clazz, String property, String expectedValue, Component parent) {
+        if (!usesDefaultFindAll(parent != null)) {
+            return null
+        }
         String parentId = null
         if (parent != null) {
             try {
@@ -489,7 +507,7 @@ class SeleniumProvider implements Provider, ScopedFindProvider, ComponentStatePr
 
         String expr = """
         return (function() {
-            if (typeof window.__tyro?.metaInfos !== 'function') { return '__TYRO_MISSING__'; }
+            if (typeof window.__tyro?.metaInfos !== 'function' || typeof window.__tyro?.metaInfosByProperty !== 'function') { return '__TYRO_MISSING__'; }
             $element
             return ${removeTrailingChars(expression)};
         }());"""

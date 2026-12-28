@@ -512,7 +512,7 @@ class Tyro {
                 byId.put(c.id(), c)
             }
         }
-        Set<T> components = new LinkedHashSet<>(byId.values())
+        Collection<T> components = byId.values()
         if (parent != null && !(currentProvider instanceof ScopedFindProvider)) {
             components = components.findAll { currentProvider.contains(parent, it) }
         }
@@ -520,19 +520,36 @@ class Tyro {
         (T) getComponent(components, clazz, label, "label${hasPlaceholderSupport ? ' or placeholder' : ''}")
     }
 
+    private static <T extends Component> Collection<T> deduplicateMatched(List<T> matched, boolean fromPropertyFind, Class<T> clazz) {
+        if (!fromPropertyFind) {
+            return matched.toSet()
+        }
+        Map<String, T> byId = new LinkedHashMap<>()
+        matched.each { T c ->
+            T existing = byId.get(c.id())
+            if (existing == null || (!clazz.isAssignableFrom(existing.class) && clazz.isAssignableFrom(c.class))) {
+                byId.put(c.id(), c)
+            }
+        }
+        byId.values()
+    }
+
     static <T extends Component> T findByText(String text, Class<T> clazz, Component parent) {
         Provider currentProvider = TyroConfig.current().provider
         List<T> matched
+        boolean fromPropertyFind = false
         if (!TextSupport.isAssignableFrom(clazz)) {
             matched = Collections.emptyList()
         } else {
             matched = findMatchedCandidates(currentProvider, superClassOf(clazz), 'text', text, parent)
-            if (matched == null) {
+            if (matched != null) {
+                fromPropertyFind = true
+            } else {
                 matched = findCandidates(currentProvider, superClassOf(clazz), parent)
                         .findAll { it.text() == text }
             }
         }
-        Set<T> components = matched.toSet()
+        Collection<T> components = deduplicateMatched(matched, fromPropertyFind, clazz)
         if (parent != null && !(currentProvider instanceof ScopedFindProvider)) {
             components = components.findAll { currentProvider.contains(parent, it) }
         }
@@ -543,16 +560,19 @@ class Tyro {
     static <T extends Component> T findByValue(String value, Class<T> clazz, Component parent) {
         Provider currentProvider = TyroConfig.current().provider
         List<T> matched
+        boolean fromPropertyFind = false
         if (!ValueSupport.isAssignableFrom(clazz)) {
             matched = Collections.emptyList()
         } else {
             matched = findMatchedCandidates(currentProvider, superClassOf(clazz), 'value', value, parent)
-            if (matched == null) {
+            if (matched != null) {
+                fromPropertyFind = true
+            } else {
                 matched = findCandidates(currentProvider, superClassOf(clazz), parent)
                         .findAll { it.value() == value }
             }
         }
-        Set<T> components = matched.toSet()
+        Collection<T> components = deduplicateMatched(matched, fromPropertyFind, clazz)
         if (parent != null && !(currentProvider instanceof ScopedFindProvider)) {
             components = components.findAll { currentProvider.contains(parent, it) }
         }
@@ -563,16 +583,19 @@ class Tyro {
     static <T extends Component> T findByTitle(String title, Class<T> clazz, Component parent) {
         Provider currentProvider = TyroConfig.current().provider
         List<T> matched
+        boolean fromPropertyFind = false
         if (!TitleSupport.isAssignableFrom(clazz)) {
             matched = Collections.emptyList()
         } else {
             matched = findMatchedCandidates(currentProvider, superClassOf(clazz), 'title', title, parent)
-            if (matched == null) {
+            if (matched != null) {
+                fromPropertyFind = true
+            } else {
                 matched = findCandidates(currentProvider, superClassOf(clazz), parent)
                         .findAll { it.title() == title }
             }
         }
-        Set<T> components = matched.toSet()
+        Collection<T> components = deduplicateMatched(matched, fromPropertyFind, clazz)
         if (parent != null && !(currentProvider instanceof ScopedFindProvider)) {
             components = components.findAll { currentProvider.contains(parent, it) }
         }
@@ -594,7 +617,7 @@ class Tyro {
             type(CTRL + text)
     }
 
-    private static <T extends Component> T getComponent(Set<T> components, Class<T> clazz, String value, String selector) {
+    private static <T extends Component> T getComponent(Collection<T> components, Class<T> clazz, String value, String selector) {
         Collection assignable = components.findAll { clazz.isAssignableFrom(it.class) }
 
         if (assignable.size() == 1) return (T) assignable[0]
@@ -617,7 +640,7 @@ class Tyro {
         return last.superclass == Component ? last : clazz
     }
 
-    private static String buildMessage(String pre, Set components, Class clazz, String selector) {
+    private static String buildMessage(String pre, Collection components, Class clazz, String selector) {
         String message = "${pre} Component(s) ${clazz.name} ${selector}" + System.lineSeparator()
 
         String[] headers = new String[]{"Type", "Selector", "ID"}

@@ -18,9 +18,7 @@ package sc.tyro.web.internal
 import org.codehaus.groovy.reflection.CachedMethod
 import sc.tyro.bundle.html5.*
 import sc.tyro.bundle.html5.heading.*
-import sc.tyro.bundle.html5.input.Input
-import sc.tyro.bundle.html5.input.InputTypeCheckBox
-import sc.tyro.bundle.html5.input.InputTypeRadio
+import sc.tyro.bundle.html5.input.*
 import sc.tyro.bundle.html5.list.*
 import sc.tyro.bundle.html5.table.Table
 import sc.tyro.bundle.html5.table.Td
@@ -31,7 +29,7 @@ import sc.tyro.core.support.property.LabelSupport
 import sc.tyro.core.support.property.PlaceholderSupport
 
 /**
- * Maps built-in HTML5 component types and property lookup names to CSP-safe extractor keys
+ * Maps exact built-in HTML5 component types and property lookup names to CSP-safe extractor keys
  * defined in {@code tyro.js}. Returns {@code null} for any custom subclass or dynamically
  * overridden {@link MetaClass} method so callers safely fall back to Groovy evaluation.
  */
@@ -39,7 +37,7 @@ final class PropertyExtractors {
     private static final Class[] NO_ARGS = new Class[0]
 
     private static final Set<Class<? extends Component>> TEXT_CONTENT_TYPES = [
-            A, H1, H2, H3, H4, H5, H6, P, Span, Label, Pre, Small, Strong,
+            A, H1, H2, H3, H4, H5, H6, P, Span, sc.tyro.bundle.html5.Label, Pre, Small, Strong,
             B, I, U, S, Code, Kbd, Mark, Del, Samp, Cite, Q, Time, Dfn, Data, Legend
     ] as Set<Class<? extends Component>>
 
@@ -47,15 +45,26 @@ final class PropertyExtractors {
             Li, Dd, Dt
     ] as Set<Class<? extends Component>>
 
-    private static final Set<Class<? extends Component>> LABEL_FOR_TYPES = [
-            InputTypeCheckBox, InputTypeRadio, Select, MultiSelect, Meter, Progress
+    private static final Set<Class<? extends Component>> BUILTIN_STRING_VALUE_INPUT_TYPES = [
+            InputTypeColor, InputTypeDate, InputTypeDateTimeLocal, InputTypeEmail,
+            InputTypeFile, InputTypeMonth, InputTypePassword, InputTypeSearch,
+            InputTypeTel, InputTypeText, InputTypeTime, InputTypeURL, InputTypeWeek,
+            TextArea, DataList
     ] as Set<Class<? extends Component>>
+
+    private static final Set<Class<? extends Component>> BUILTIN_INPUT_TYPES = (
+            BUILTIN_STRING_VALUE_INPUT_TYPES + [InputTypeNumber, InputTypeRange]
+    ) as Set<Class<? extends Component>>
+
+    private static final Set<Class<? extends Component>> LABEL_FOR_TYPES = (
+            BUILTIN_INPUT_TYPES + [InputTypeCheckBox, InputTypeRadio, Select, MultiSelect, Meter, Progress]
+    ) as Set<Class<? extends Component>>
 
     private PropertyExtractors() {
     }
 
     static String matcherFor(Class<? extends Component> type, String property) {
-        if (!isBuiltInHtml5Class(type)) {
+        if (type == null) {
             return null
         }
         switch (property) {
@@ -74,13 +83,6 @@ final class PropertyExtractors {
             default:
                 return null
         }
-    }
-
-    private static boolean isBuiltInHtml5Class(Class<?> type) {
-        type != null &&
-                type.name.startsWith('sc.tyro.bundle.html5.') &&
-                !type.isAnonymousClass() &&
-                !type.isLocalClass()
     }
 
     private static boolean hasUnmodifiedGroovyMethod(Class<?> type, String methodName) {
@@ -139,10 +141,10 @@ final class PropertyExtractors {
         if (type == OptionGroup) {
             return 'attrLabel'
         }
-        if (type == Td) {
+        if (type == Td || type == Li) {
             return 'textContentTrim'
         }
-        if (type == Data || Input.isAssignableFrom(type)) {
+        if (type == Data || BUILTIN_STRING_VALUE_INPUT_TYPES.contains(type)) {
             return 'elValue'
         }
         return null
@@ -152,7 +154,7 @@ final class PropertyExtractors {
         if (!LabelSupport.isAssignableFrom(type) || !hasUnmodifiedGroovyMethod(type, 'label')) {
             return null
         }
-        if (Input.isAssignableFrom(type) || LABEL_FOR_TYPES.contains(type)) {
+        if (LABEL_FOR_TYPES.contains(type)) {
             return 'labelFor'
         }
         return null
@@ -162,7 +164,7 @@ final class PropertyExtractors {
         if (!PlaceholderSupport.isAssignableFrom(type) || !hasUnmodifiedGroovyMethod(type, 'placeholder')) {
             return null
         }
-        if (Input.isAssignableFrom(type)) {
+        if (BUILTIN_INPUT_TYPES.contains(type)) {
             return 'placeholder'
         }
         return null
@@ -173,7 +175,7 @@ final class PropertyExtractors {
         if (labelMatcher == null) {
             return null
         }
-        if (Input.isAssignableFrom(type)) {
+        if (BUILTIN_INPUT_TYPES.contains(type)) {
             return hasUnmodifiedGroovyMethod(type, 'placeholder') ? 'labelOrPlaceholder' : null
         }
         return labelMatcher
