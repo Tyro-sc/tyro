@@ -18,6 +18,7 @@ package sc.tyro.bundle.html5.table
 import sc.tyro.core.By
 import sc.tyro.core.component.datagrid.DataGrid
 import sc.tyro.web.CssIdentifier
+import sc.tyro.web.internal.CssSelectors
 
 /**
  * @author David Avenante
@@ -27,32 +28,41 @@ import sc.tyro.web.CssIdentifier
 class Table extends DataGrid {
     @Override
     List<Th> columns() {
-        provider.findAll(Th, By.expression('[id="' + id() + '"] > thead > tr:last-of-type > th'))
+        provider.findAll(Th, By.expression("${CssSelectors.byId(id())} > thead > tr:last-of-type > th"))
     }
 
     @Override
     List<Tr> rows() {
-        provider.findAll(Tr, By.expression('[id="' + id() + '"] tbody tr'))
+        provider.findAll(Tr, By.expression("${CssSelectors.byId(id())} tbody tr"))
     }
 
     @Override
     Tr row(String title) {
-        rows().find { it.title() == title }
+        if (!TableQueries.usesDefaultMethod(this, Table, 'rows')) {
+            return rows().find { it.title() == title }
+        }
+        TableQueries.rowByTitle(this, ':scope tbody tr', title)
     }
 
     @Override
     Th column(String title) {
-        columns().find { it.title() == title }
+        if (!TableQueries.usesDefaultMethod(this, Table, 'columns')) {
+            return columns().find { it.title() == title }
+        }
+        TableQueries.columnByTitle(this, title)
     }
 
     @Override
     List<Tr> footerRows() {
-        provider.findAll(Tr, By.expression("${sc.tyro.web.internal.CssSelectors.byId(id())} > tfoot > tr"))
+        provider.findAll(Tr, By.expression("${CssSelectors.byId(id())} > tfoot > tr"))
     }
 
     @Override
     Tr footerRow(String title) {
-        footerRows().find { it.title() == title }
+        if (!TableQueries.usesDefaultMethod(this, Table, 'footerRows')) {
+            return footerRows().find { it.title() == title }
+        }
+        TableQueries.rowByTitle(this, ':scope > tfoot > tr', title)
     }
 
     @Override

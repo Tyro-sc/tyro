@@ -140,4 +140,44 @@ class TableTest {
             have cells('footer 1', 'footer 2', 'footer 3')
         }
     }
+
+    @Test
+    @DisplayName("Should normalize trimmed 'null' and 'undefined' cell captions consistently in Tr.cell() and Th.cell()")
+    void nullNormalizedCellLookups() {
+        sc.tyro.core.Config.provider.runScript("""
+            const existing = document.getElementById('null_norm_table');
+            if (existing) existing.remove();
+            const tbl = document.createElement('table');
+            tbl.id = 'null_norm_table';
+            tbl.innerHTML = `
+                <thead><tr><th></th><th>NullCol</th><th>UndefCol</th><th>PlainCol</th></tr></thead>
+                <tbody>
+                    <tr><th>NullRow</th><td id="td_null">  null  </td><td id="td_undef">  undefined  </td><td id="td_plain">hello</td></tr>
+                    <tr><th>PlainRow</th><td>alpha</td><td>beta</td><td>gamma</td></tr>
+                </tbody>
+            `;
+            document.body.appendChild(tbl);
+        """)
+        try {
+            Table tbl = $('#null_norm_table') as Table
+            Tr nullRow = tbl.row('NullRow')
+            Tr plainRow = tbl.row('PlainRow')
+            Th nullCol = tbl.column('NullCol')
+            Th undefCol = tbl.column('UndefCol')
+            Th plainCol = tbl.column('PlainCol')
+
+            assert nullRow.cell(null).id() == 'td_null'
+            assert nullRow.cell('null') == null
+            assert nullRow.cell('undefined') == null
+            assert plainRow.cell(null) == null
+
+            assert nullCol.cell(null).id() == 'td_null'
+            assert nullCol.cell('null') == null
+            assert undefCol.cell(null).id() == 'td_undef'
+            assert undefCol.cell('undefined') == null
+            assert plainCol.cell(null) == null
+        } finally {
+            sc.tyro.core.Config.provider.runScript("document.getElementById('null_norm_table')?.remove()")
+        }
+    }
 }

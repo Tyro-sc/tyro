@@ -18,6 +18,7 @@ package sc.tyro.bundle.html5.table
 import sc.tyro.core.By
 import sc.tyro.core.component.datagrid.Row
 import sc.tyro.web.CssIdentifier
+import sc.tyro.web.internal.CssSelectors
 
 /**
  * @author David Avenante
@@ -27,12 +28,15 @@ import sc.tyro.web.CssIdentifier
 class Tr extends Row {
     @Override
     List<Td> cells() {
-        provider.findAll(Td, By.expression('[id="' + id() + '"] td'))
+        provider.findAll(Td, By.expression("${CssSelectors.byId(id())} td"))
     }
 
     @Override
     Td cell(Object value) {
-        cells().find { it.value() == value }
+        if (!TableQueries.usesDefaultMethod(this, Tr, 'cells')) {
+            return cells().find { it.value() == value }
+        }
+        TableQueries.rowCellByValue(this, value)
     }
 
     @Override
