@@ -148,15 +148,20 @@ if (!window.__tyro || typeof window.__tyro.metaInfos !== 'function' || typeof wi
         let matcher = propMatchers[entry.matcher];
         let matched = [];
         if (matcher) {
-          queryElements(entry.selector, parentId).forEach(function (el) {
+          let elements = queryElements(entry.selector, parentId);
+          for (let j = 0; j < elements.length; j++) {
+            let el = elements[j];
             let id = ensureId(el);
             if (matcher(el, target)) {
+              if (document.getElementById(id) !== el) {
+                return null;
+              }
               matched.push({
                 id: id,
                 node: el.nodeName.toLowerCase()
               });
             }
-          });
+          }
         }
         result[String(i)] = matched;
       }

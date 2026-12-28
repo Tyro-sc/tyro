@@ -520,7 +520,48 @@ class Tyro {
         (T) getComponent(components, clazz, label, "label${hasPlaceholderSupport ? ' or placeholder' : ''}")
     }
 
-    private static <T extends Component> Collection<T> deduplicateMatched(List<T> matched, boolean fromPropertyFind, Class<T> clazz) {
+    private static Object propertyEqualityKey(Component c, String property) {
+        Class<?> eqDeclaring = null
+        try {
+            eqDeclaring = c.getClass().getMethod('equals', Object).declaringClass
+        } catch (NoSuchMethodException ignored) {
+            eqDeclaring = null
+        }
+        if (eqDeclaring == null) {
+            return null
+        }
+        if (eqDeclaring == Component) {
+            return ['id', c.id()]
+        }
+        if (property == 'value') {
+            if (c instanceof Item && (eqDeclaring == Item || eqDeclaring.name == 'sc.tyro.bundle.html5.list.Option' || eqDeclaring.name == 'sc.tyro.bundle.html5.list.Li')) {
+                return ['value', eqDeclaring == Item ? Item : c.getClass()]
+            }
+            if (c instanceof Group && eqDeclaring == Group) {
+                return ['value', Group]
+            }
+            if (c instanceof Cell && eqDeclaring == Cell) {
+                return ['value', Cell]
+            }
+        } else if (property == 'title') {
+            if (c instanceof Row && eqDeclaring == Row) {
+                return ['title', Row]
+            }
+            if (c instanceof Column && eqDeclaring == Column) {
+                return ['title', Column]
+            }
+        } else if (property == 'text') {
+            if (c instanceof DescriptionTerm && eqDeclaring == DescriptionTerm) {
+                return ['text', DescriptionTerm]
+            }
+            if (c instanceof DescriptionDetail && eqDeclaring == DescriptionDetail) {
+                return ['text', DescriptionDetail]
+            }
+        }
+        return null
+    }
+
+    private static <T extends Component> Collection<T> deduplicateMatched(List<T> matched, boolean fromPropertyFind, String property, Class<T> clazz) {
         if (!fromPropertyFind) {
             return matched.toSet()
         }
@@ -535,7 +576,20 @@ class Tyro {
             }
         }
         Collection<T> uniqueById = byId.values()
-        uniqueById.size() <= 1 ? uniqueById : uniqueById.toSet()
+        if (uniqueById.size() <= 1) {
+            return uniqueById
+        }
+        Map<Object, T> byEqKey = new LinkedHashMap<>()
+        for (T c : uniqueById) {
+            Object key = propertyEqualityKey(c, property)
+            if (key == null) {
+                return uniqueById.toSet()
+            }
+            if (!byEqKey.containsKey(key)) {
+                byEqKey.put(key, c)
+            }
+        }
+        byEqKey.values()
     }
 
     static <T extends Component> T findByText(String text, Class<T> clazz, Component parent) {
@@ -553,7 +607,7 @@ class Tyro {
                         .findAll { it.text() == text }
             }
         }
-        Collection<T> components = deduplicateMatched(matched, fromPropertyFind, clazz)
+        Collection<T> components = deduplicateMatched(matched, fromPropertyFind, 'text', clazz)
         if (parent != null && !(currentProvider instanceof ScopedFindProvider)) {
             components = components.findAll { currentProvider.contains(parent, it) }
         }
@@ -576,7 +630,7 @@ class Tyro {
                         .findAll { it.value() == value }
             }
         }
-        Collection<T> components = deduplicateMatched(matched, fromPropertyFind, clazz)
+        Collection<T> components = deduplicateMatched(matched, fromPropertyFind, 'value', clazz)
         if (parent != null && !(currentProvider instanceof ScopedFindProvider)) {
             components = components.findAll { currentProvider.contains(parent, it) }
         }
@@ -599,7 +653,7 @@ class Tyro {
                         .findAll { it.title() == title }
             }
         }
-        Collection<T> components = deduplicateMatched(matched, fromPropertyFind, clazz)
+        Collection<T> components = deduplicateMatched(matched, fromPropertyFind, 'title', clazz)
         if (parent != null && !(currentProvider instanceof ScopedFindProvider)) {
             components = components.findAll { currentProvider.contains(parent, it) }
         }

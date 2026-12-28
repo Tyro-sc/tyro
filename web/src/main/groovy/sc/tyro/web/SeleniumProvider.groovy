@@ -130,6 +130,9 @@ class SeleniumProvider implements Provider, ScopedFindProvider, ComponentStatePr
         }
         String expr = "window.__tyro.metaInfosByProperty(${JsonOutput.toJson(jsEntries)}, ${JsonOutput.toJson(parentId)}, ${JsonOutput.toJson(expectedValue)})"
         Map<String, List<Map>> batched = getJson(expr)
+        if (batched == null) {
+            return null
+        }
         List<T> result = new ArrayList<>()
         entries.eachWithIndex { Map.Entry<Class, String> entry, int idx ->
             boolean cssVerified = entry.key.getDeclaredAnnotation(CssIdentifier) != null

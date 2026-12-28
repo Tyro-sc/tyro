@@ -498,14 +498,19 @@ class WebInternalUnitTest {
         // Li.value() maps to textContentTrim so item(...) uses single-round-trip path
         assertThat(sc.tyro.web.internal.PropertyExtractors.matcherFor(sc.tyro.bundle.html5.list.Li, 'value'), is('textContentTrim'))
 
-        // Option lookup via findByValue deduplicates by id() without extra Option.value() / hashCode() round-trips
+        // Multiple matching Options with different IDs collapse in 1 round-trip without calling Option.value()/hashCode()
         Config.componentTypes.add(sc.tyro.bundle.html5.list.Option)
         try {
             reset(js)
-            when(js.executeScript(anyString())).thenReturn('{"0":[{"id":"opt-1","node":"option"}]}')
+            when(js.executeScript(anyString())).thenReturn('{"0":[{"id":"opt-1","node":"option"},{"id":"opt-2","node":"option"}]}')
             sc.tyro.core.component.Item foundItem = Tyro.findByValue('Canada', sc.tyro.core.component.Item, null)
             assertThat(foundItem.id(), is('opt-1'))
             verify(js, times(1)).executeScript(anyString())
+
+            // Duplicate DOM ID signal (null from metaInfosByProperty) returns null to trigger fallback
+            reset(js)
+            when(js.executeScript(anyString())).thenReturn('null')
+            assertThat(sp.findAllByProperty(sc.tyro.core.component.Item, 'value', 'Canada', null), is(nullValue()))
         } finally {
             Config.componentTypes.remove(sc.tyro.bundle.html5.list.Option)
         }
