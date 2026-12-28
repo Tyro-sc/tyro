@@ -1,4 +1,6 @@
 if (!window.__tyro || typeof window.__tyro.metaInfos !== 'function' || typeof window.__tyro.metaInfosByProperty !== 'function') {
+  let idCounter = 0;
+
   function ensureId(el) {
     let id = Element.prototype.getAttribute.call(el, 'id');
     if (!id) {
@@ -6,7 +8,7 @@ if (!window.__tyro || typeof window.__tyro.metaInfos !== 'function' || typeof wi
         if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
           id = crypto.randomUUID();
         } else {
-          id = 'tyro-' + Math.random().toString(36).slice(2) + '-' + Date.now();
+          id = 'tyro-' + (++idCounter) + '-' + Math.random().toString(36).slice(2) + '-' + Date.now();
         }
       } while (document.getElementById(id));
       Element.prototype.setAttribute.call(el, 'id', id);

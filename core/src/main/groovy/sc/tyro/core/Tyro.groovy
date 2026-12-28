@@ -524,6 +524,9 @@ class Tyro {
         if (!fromPropertyFind) {
             return matched.toSet()
         }
+        if (matched.size() <= 1) {
+            return matched
+        }
         Map<String, T> byId = new LinkedHashMap<>()
         matched.each { T c ->
             T existing = byId.get(c.id())
@@ -531,7 +534,8 @@ class Tyro {
                 byId.put(c.id(), c)
             }
         }
-        byId.values()
+        Collection<T> uniqueById = byId.values()
+        uniqueById.size() <= 1 ? uniqueById : uniqueById.toSet()
     }
 
     static <T extends Component> T findByText(String text, Class<T> clazz, Component parent) {
