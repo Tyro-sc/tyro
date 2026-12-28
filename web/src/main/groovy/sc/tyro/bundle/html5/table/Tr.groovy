@@ -33,6 +33,9 @@ class Tr extends Row {
 
     @Override
     Td cell(Object value) {
+        if (!TableQueries.usesDefaultMethod(this, Tr, 'cells')) {
+            return cells().find { it.value() == value }
+        }
         TableQueries.rowCellByValue(this, value)
     }
 

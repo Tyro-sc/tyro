@@ -17,6 +17,7 @@ package sc.tyro.bundle.html5.table
 
 import groovy.json.JsonOutput
 import groovy.transform.PackageScope
+import org.codehaus.groovy.reflection.CachedMethod
 import sc.tyro.core.By
 import sc.tyro.core.MetaInfo
 import sc.tyro.core.component.Component
@@ -31,8 +32,28 @@ import sc.tyro.web.internal.CssSelectors
 @PackageScope
 final class TableQueries {
     private static final String ID_PREFIX = 'id:'
+    private static final Class[] NO_ARGS = new Class[0]
 
     private TableQueries() {
+    }
+
+    static boolean usesDefaultMethod(Object target, Class<?> expectedOwner, String methodName) {
+        try {
+            if (target.getClass().getMethod(methodName).declaringClass != expectedOwner) {
+                return false
+            }
+        } catch (NoSuchMethodException ignored) {
+            return false
+        }
+        if (target instanceof GroovyObject) {
+            MetaMethod mm = ((GroovyObject) target).getMetaClass().pickMethod(methodName, NO_ARGS)
+            if (!(mm instanceof CachedMethod)) {
+                return false
+            }
+            Class<?> owner = mm.declaringClass.theClass
+            return owner == expectedOwner || (owner.isInterface() && owner.isAssignableFrom(expectedOwner))
+        }
+        return true
     }
 
     static Th columnByTitle(Table table, String title) {
@@ -71,7 +92,7 @@ final class TableQueries {
         }
         findMatchingElement(
                 column,
-                "(() => { if (!it || !it.parentElement) return ''; const t = it.closest('table'); if (!t) return ''; const idx = Array.from(it.parentElement.children).indexOf(it) + 1; const target = ${JsonOutput.toJson(value)}; const tds = Element.prototype.querySelectorAll.call(t, 'tbody tr td:nth-child(' + idx + ')'); for (const td of tds) { const raw = td.textContent.trim(); const norm = (raw === 'null' || raw === 'undefined') ? null : raw; if (norm === target) return '${ID_PREFIX}' + window.__tyro.ensureId(td); } return ''; })()",
+                "(() => { if (!it || !it.parentElement) return ''; const t = it.closest('table'); if (!t) return ''; const idx = Array.from(it.parentElement.children).indexOf(it) + 1; const target = ${JsonOutput.toJson(value)}; const tds = Element.prototype.querySelectorAll.call(t, ':scope tbody tr td:nth-child(' + idx + ')'); for (const td of tds) { const raw = td.textContent.trim(); const norm = (raw === 'null' || raw === 'undefined') ? null : raw; if (norm === target) return '${ID_PREFIX}' + window.__tyro.ensureId(td); } return ''; })()",
                 Td,
                 'td'
         )

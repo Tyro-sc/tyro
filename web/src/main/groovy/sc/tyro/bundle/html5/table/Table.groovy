@@ -38,11 +38,17 @@ class Table extends DataGrid {
 
     @Override
     Tr row(String title) {
-        TableQueries.rowByTitle(this, 'tbody tr', title)
+        if (!TableQueries.usesDefaultMethod(this, Table, 'rows')) {
+            return rows().find { it.title() == title }
+        }
+        TableQueries.rowByTitle(this, ':scope tbody tr', title)
     }
 
     @Override
     Th column(String title) {
+        if (!TableQueries.usesDefaultMethod(this, Table, 'columns')) {
+            return columns().find { it.title() == title }
+        }
         TableQueries.columnByTitle(this, title)
     }
 
@@ -53,6 +59,9 @@ class Table extends DataGrid {
 
     @Override
     Tr footerRow(String title) {
+        if (!TableQueries.usesDefaultMethod(this, Table, 'footerRows')) {
+            return footerRows().find { it.title() == title }
+        }
         TableQueries.rowByTitle(this, ':scope > tfoot > tr', title)
     }
 

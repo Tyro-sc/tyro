@@ -342,9 +342,22 @@ class Html5ComponentsUnitTest {
         when(provider.find(sc.tyro.bundle.html5.table.Th, By.expression('[id="th-1"]'))).thenReturn(th)
         assertThat(table.column('Col 1'), is(th))
 
-        when(provider.eval(eq('tbl-1'), contains('"tbody tr"'))).thenReturn('id:tr-1')
+        when(provider.eval(eq('tbl-1'), contains('":scope tbody tr"'))).thenReturn('id:tr-1')
         when(provider.find(sc.tyro.bundle.html5.table.Tr, By.expression('[id="tr-1"]'))).thenReturn(tr)
         assertThat(table.row('Row 1'), is(tr))
+
+        // Table subclass overriding rows() must not be bypassed by row(title)
+        when(tr.title()).thenReturn('Filtered Row')
+        sc.tyro.bundle.html5.table.Table customTable = new sc.tyro.bundle.html5.table.Table() {
+            @Override
+            List<sc.tyro.bundle.html5.table.Tr> rows() {
+                [tr]
+            }
+        }
+        customTable.provider = provider
+        customTable.meta = metaFor('tbl-custom')
+        assertThat(customTable.row('Filtered Row'), is(tr))
+        assertThat(customTable.row('Row 1'), is(nullValue()))
 
         when(provider.eval(eq('tbl-1'), contains('":scope > tfoot > tr"'))).thenReturn('id:__TYRO_MISSING__')
         when(provider.find(sc.tyro.bundle.html5.table.Tr, By.expression('[id="__TYRO_MISSING__"]'))).thenReturn(tr)

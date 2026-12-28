@@ -36,6 +36,9 @@ class Th extends Column {
 
     @Override
     Td cell(Object value) {
+        if (!TableQueries.usesDefaultMethod(this, Th, 'cells')) {
+            return cells().find { it.value() == value }
+        }
         TableQueries.columnCellByValue(this, value)
     }
 
