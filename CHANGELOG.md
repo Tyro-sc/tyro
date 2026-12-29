@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.1](https://github.com/Tyro-sc/tyro/compare/v1.8.0...v1.8.1) (2026-12-29)
+
+
+### Documentation
+
+* add comprehensive README for Tyro ([#392](https://github.com/Tyro-sc/tyro/issues/392)) ([deb117c](https://github.com/Tyro-sc/tyro/commit/deb117ca82edbafc85622c2d549d05b44a52cd85))
+
 ## [1.8.0](https://github.com/Tyro-sc/tyro/compare/v1.8.0...v1.8.0) (2026-12-28)
 
 
