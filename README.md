@@ -33,26 +33,32 @@
 ## Quick Example
 
 ```groovy
+import org.openqa.selenium.chrome.ChromeDriver
 import sc.tyro.web.WebBundle
 import static sc.tyro.core.Tyro.*
 
-WebBundle.init(webDriver)
+var webDriver = new ChromeDriver()
+try {
+    WebBundle.init(webDriver)
 
-visit 'https://tyro-sc.github.io/tyro-starters/'
+    visit 'https://tyro-sc.github.io/tyro-starters/'
 
-heading('Login Form').should { be visible }
+    heading('Login Form').should { be visible }
 
-var email = field('Email')
-var password = field('Password')
-var languages = dropdown('Language')
+    var email = field('Email')
+    var password = field('Password')
+    var languages = dropdown('Language')
 
-fill email with 'my@email.org'
-fill password with '123456'
-on languages select 'FR'
+    fill email with 'my@email.org'
+    fill password with '123456'
+    on languages select 'FR'
 
-email.should { have value('my@email.org') }
-password.should { have value('123456') }
-languages.should { have selectedItem('FR') }
+    email.should { have value('my@email.org') }
+    password.should { have value('123456') }
+    languages.should { have selectedItem('FR') }
+} finally {
+    webDriver.quit()
+}
 ```
 
 ---
