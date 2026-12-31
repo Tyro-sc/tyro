@@ -43,6 +43,8 @@ class CellTest {
         assert cell_1 != cell_2
         assert cell_1 == cell_3
 
+        assert !cell_1.equals('other type')
+        assert !cell_1.equals(null)
         assert cell_1.hashCode() == 'value_1'.hashCode()
     }
 

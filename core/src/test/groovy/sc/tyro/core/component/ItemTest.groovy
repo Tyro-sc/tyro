@@ -44,6 +44,8 @@ class ItemTest {
         assert item_1 != item_2
         assert item_1 == item_3
 
+        assert !item_1.equals('other type')
+        assert !item_1.equals(null)
         assert item_1.hashCode() == 'value_1'.hashCode()
     }
 

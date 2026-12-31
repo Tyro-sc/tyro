@@ -45,6 +45,8 @@ class ColumnTest {
         assert column_1 != column_2
         assert column_1 == column_3
 
+        assert !column_1.equals('other type')
+        assert !column_1.equals(null)
         assert column_1.hashCode() == 'title_1'.hashCode()
     }
 

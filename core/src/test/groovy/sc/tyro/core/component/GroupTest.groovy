@@ -44,6 +44,8 @@ class GroupTest {
         assert group_1 != group_2
         assert group_1 == group_3
 
+        assert !group_1.equals('other type')
+        assert !group_1.equals(null)
         assert group_1.hashCode() == 'value_1'.hashCode()
     }
 
