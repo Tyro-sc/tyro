@@ -45,6 +45,8 @@ class RowTest {
         assert row_1 != row_2
         assert row_1 == row_3
 
+        assert !row_1.equals('other type')
+        assert !row_1.equals(null)
         assert row_1.hashCode() == 'title_1'.hashCode()
     }
 
